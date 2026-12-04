@@ -6,7 +6,7 @@ import {
   type EnginePreference,
 } from '@/lib/speech/capabilities';
 import { createWebSpeechProvider } from '@/lib/speech/web-speech-provider';
-import { createVoskProvider } from '@/lib/speech/vosk-provider';
+import { createVoskProvider, voskSupportsLanguage } from '@/lib/speech/vosk-provider';
 import { voskModelConfigured } from '@/lib/speech/vosk-models';
 import type { EngineId, SpeechErrorCode, SpeechProvider } from '@/lib/speech/types';
 
@@ -47,7 +47,7 @@ const LANG_MAP: Record<string, string> = {
 };
 
 export interface SpeechEngineOptions {
-  onResult?: (text: string, isFinal: boolean) => void;
+  onResult?: (text: string, isFinal: boolean, alternatives?: string[]) => void;
   onError?: (code: SpeechErrorCode) => void;
   lang?: string;
   /** Words the player is likely to say — becomes a hard grammar under Vosk. */
@@ -109,6 +109,7 @@ export function useSpeechEngine({
   const providerRef = useRef<SpeechProvider | null>(null);
   const wantListeningRef = useRef(false);
   const pendingStartRef = useRef(false);
+  const failedStartsRef = useRef(0);
   const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /**
    * Watchdog: arms after every session-end (and on abortSession) while
@@ -146,7 +147,7 @@ export function useSpeechEngine({
     if (picked !== 'vosk') return { id: picked, note: reason };
 
     const base = langRef.current.split('-')[0].toLowerCase();
-    if (!voskModelConfigured(base)) {
+    if (!voskSupportsLanguage(base) || !voskModelConfigured(base)) {
       // No offline model host configured. Web Speech is better than nothing.
       if (caps.hasWebSpeech) {
         return { id: 'web-speech', note: 'browser engine (no offline model configured)' };
@@ -164,16 +165,18 @@ export function useSpeechEngine({
   const buildProvider = useCallback(
     (id: EngineId): SpeechProvider => {
       const callbacks = {
-        onUpdate: ({ transcript, isFinal }: { transcript: string; isFinal: boolean }) => {
+        onUpdate: ({ transcript, isFinal, alternatives }: { transcript: string; isFinal: boolean; alternatives?: string[] }) => {
+          if (!wantListeningRef.current || unmountedRef.current) return;
           gotResultThisSessionRef.current = true;
           emptyStreakRef.current = 0;
           setEmptySessions(0);
           setLastError(null);
           setSpokenText(transcript);
-          onResultRef.current?.(transcript, isFinal);
+          onResultRef.current?.(transcript, isFinal, alternatives);
         },
         onListening: () => {
           pendingStartRef.current = false;
+          failedStartsRef.current = 0;
           restartDelayRef.current = baseDelayRef.current;
           gotResultThisSessionRef.current = false;
           setIsListening(true);
@@ -192,7 +195,7 @@ export function useSpeechEngine({
           // even though nothing threw. Chrome does this when it cannot reach
           // its speech backend. Count it and switch engines rather than
           // sitting on "Listening..." forever.
-          if (!gotResultThisSessionRef.current) {
+          if (wantListeningRef.current && !gotResultThisSessionRef.current) {
             emptyStreakRef.current += 1;
             setEmptySessions(emptyStreakRef.current);
             if (emptyStreakRef.current >= EMPTY_SESSIONS_BEFORE_FALLBACK && !triedFallbackRef.current) {
@@ -227,6 +230,7 @@ export function useSpeechEngine({
           if (code === 'not-allowed') {
             wantListeningRef.current = false;
             clearTimer();
+            disposeProvider();
             setIsListening(false);
             onErrorRef.current?.(code);
             return;
@@ -257,19 +261,20 @@ export function useSpeechEngine({
       // Only switch to something that can actually run here.
       const otherViable =
         other === 'vosk'
-          ? caps.hasWasm && voskModelConfigured(langRef.current.split('-')[0].toLowerCase())
+          ? caps.hasWasm && voskSupportsLanguage(langRef.current.split('-')[0].toLowerCase()) && voskModelConfigured(langRef.current.split('-')[0].toLowerCase())
           : caps.hasWebSpeech;
 
       if (!otherViable) {
-        // No fallback engine is available. Instead of going permanently
-        // silent, reset the empty-session counter and keep retrying the
-        // current engine. This keeps voice alive on devices where Vosk
-        // is not configured — the mic stays active through intermittent
-        // Chrome speech-backend blips rather than dying after 3 misses.
-        emptyStreakRef.current = 0;
-        triedFallbackRef.current = false;
-        setEngineNote(`${from} retrying — no fallback available`);
-        if (wantListeningRef.current) scheduleStartRef.current();
+        // The offline provider is not implemented in this build. Stop
+        // repeated empty/network sessions and let the player retry or type.
+        wantListeningRef.current = false;
+        clearTimer();
+        disposeProvider();
+        setIsListening(false);
+        setIsReconnecting(false);
+        setEngineNote('Microphone unavailable. Retry or type your answer.');
+        setLastError('engine-unavailable');
+        onErrorRef.current?.('engine-unavailable');
         return;
       }
 
@@ -279,7 +284,7 @@ export function useSpeechEngine({
       providerRef.current = buildProvider(other);
       scheduleStartRef.current();
     },
-    [buildProvider, disposeProvider],
+    [buildProvider, disposeProvider, clearTimer],
   );
 
   switchEngineRef.current = switchEngine;
@@ -290,6 +295,7 @@ export function useSpeechEngine({
     setEngine(id);
     setEngineNote(note);
     if (!id) {
+      setLastError('engine-unavailable');
       onErrorRef.current?.('engine-unavailable');
       return null;
     }
@@ -300,15 +306,22 @@ export function useSpeechEngine({
   const attemptStart = useCallback(() => {
     if (unmountedRef.current || !wantListeningRef.current || pendingStartRef.current) return;
     const provider = ensureProvider();
-    if (!provider) return;
+    if (!provider) { wantListeningRef.current = false; return; }
 
     provider.setLanguage(langRef.current);
     provider.setExpected(expectedRef.current);
     pendingStartRef.current = true;
 
+    // A silent start must also have a bounded recovery path.
+    armWatchdogRef.current();
     provider.start().catch(() => {
       // Busy microphone or a still-closing session: back off and retry.
       pendingStartRef.current = false;
+      if (!wantListeningRef.current || providerRef.current !== provider) return;
+      if (++failedStartsRef.current >= 4) {
+        switchEngineRef.current(provider.id);
+        return;
+      }
       restartDelayRef.current = Math.min(restartDelayRef.current * 2, MAX_RESTART_DELAY_MS);
       scheduleStartRef.current();
     });
@@ -340,6 +353,10 @@ export function useSpeechEngine({
       if (unmountedRef.current || !wantListeningRef.current) return;
       // Unstick a potentially frozen pendingStart and fire a fresh attempt.
       pendingStartRef.current = false;
+      if (++failedStartsRef.current >= 4 && providerRef.current) {
+        switchEngineRef.current(providerRef.current.id);
+        return;
+      }
       restartDelayRef.current = baseDelayRef.current; // reset backoff
       setIsReconnecting(true);
       scheduleStartRef.current();
@@ -351,6 +368,10 @@ export function useSpeechEngine({
     restartDelayRef.current = baseDelayRef.current;
     triedFallbackRef.current = false;
     setSpokenText('');
+    setLastError(null);
+    setEmptySessions(0);
+    emptyStreakRef.current = 0;
+    failedStartsRef.current = 0;
     clearTimer();
     attemptStart();
   }, [attemptStart, clearTimer]);
@@ -361,9 +382,10 @@ export function useSpeechEngine({
     // Also disarm the watchdog so it doesn't fire after an intentional stop.
     if (watchdogTimerRef.current) { clearTimeout(watchdogTimerRef.current); watchdogTimerRef.current = null; }
     setIsReconnecting(false);
-    providerRef.current?.stop();
+    disposeProvider();
+    pendingStartRef.current = false;
     setIsListening(false);
-  }, [clearTimer]);
+  }, [clearTimer, disposeProvider]);
 
   /**
    * Abort the current session early without stopping the listening loop.
@@ -400,7 +422,7 @@ export function useSpeechEngine({
   }, []);
 
   const caps = capsRef.current;
-  const isUnsupported = !caps.hasWebSpeech && !caps.hasWasm;
+  const isUnsupported = !caps.hasWebSpeech && !voskSupportsLanguage(langRef.current.split('-')[0].toLowerCase());
 
   return {
     isListening,

@@ -2,7 +2,7 @@
  * LokSets — one concept covering every organized word grouping, whether it's
  * a built-in category list or something a player built themselves.
  *
- * Built-in lists (all 17 languages x 5 categories) are NOT migrated into
+ * Built-in lists (all bundled languages and categories) are NOT migrated into
  * stored StudySet records — that would be a real data migration for zero
  * behavioral gain. Instead they're derived here, on read, from
  * FALLBACK_WORDS, and given the same card shape as custom sets so the
@@ -16,8 +16,7 @@ import { getAllStudySets, getStudySet, getSetWordEntries, type LokSetWord } from
 /** Set by loksets.tsx before navigating to /game or /draw; read once there
  *  and cleared on exit so a later plain Voice/Draw launch from the main
  *  menu doesn't stay pinned to whatever LokSet was last played. */
-export const CUSTOM_SET_KEY = 'lok-lingu-custom-set-id';
-export const CUSTOM_ORDER_KEY = 'lok-lingu-custom-order';
+export { CUSTOM_SET_KEY, CUSTOM_ORDER_KEY } from './wordset-storage';
 
 export interface WordSetCard {
   /** `default:{lang}:{category}` for a derived set, or the StudySet id. */
@@ -36,7 +35,7 @@ function langName(code: string): string {
 }
 
 function titleCase(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  return (s.charAt(0).toUpperCase() + s.slice(1)).replace(/_/g, " ");
 }
 
 /** One card per language x category — the entire bundled dictionary, browsable as sets. */

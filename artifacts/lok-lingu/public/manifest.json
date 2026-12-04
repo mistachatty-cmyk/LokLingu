@@ -1,7 +1,7 @@
 {
   "name": "Lok Lingu",
   "short_name": "Lok Lingu",
-  "description": "An infinite language arcade runner — speak words, shatter them, climb the leaderboard.",
+  "description": "Free language learning arcade: Voice, Draw, conversation adventures, review and endless counting.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a0f",
@@ -32,5 +32,7 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "id": "/",
+  "scope": "/"
 }

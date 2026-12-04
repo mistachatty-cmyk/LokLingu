@@ -20,6 +20,8 @@
 
 export const SAVE_PREFIX = 'lok-lingu-';
 export const SAVE_VERSION = 1;
+// Not part of the exported prefix, so a backup never recursively grows.
+export const RECOVERY_KEY = 'loklingu-last-good-save';
 
 export interface SaveBlob {
   app: 'lok-lingu';
@@ -71,24 +73,37 @@ export function applySave(blob: unknown): ImportResult {
   const b = blob as Partial<SaveBlob>;
 
   if (b.app !== 'lok-lingu') return { ok: false, reason: 'This is not a LokLingu save file.' };
-  if (typeof b.version !== 'number' || b.version > SAVE_VERSION) {
-    return {
-      ok: false,
-      reason: `Save is from a newer version (v${b.version}). Update the app first.`,
-    };
+  if (!Number.isInteger(b.version) || b.version !== SAVE_VERSION) {
+    return { ok: false, reason: 'Unsupported save version.' };
   }
-  if (!b.state || typeof b.state !== 'object') return { ok: false, reason: 'Save has no data.' };
+  if (!b.state || typeof b.state !== 'object' || Array.isArray(b.state))
+    return { ok: false, reason: 'Save has no data.' };
 
-  const incoming = Object.entries(b.state).filter(
-    ([k, v]) => k.startsWith(SAVE_PREFIX) && typeof v === 'string',
-  );
-  if (incoming.length === 0) return { ok: false, reason: 'Save is empty.' };
-
+  const incoming = Object.entries(b.state);
+  if (incoming.length === 0 || incoming.some(([k, v]) => !k.startsWith(SAVE_PREFIX) || typeof v !== 'string')) {
+    return { ok: false, reason: 'Save is empty or contains invalid entries.' };
+  }
+  const before = snapshot();
+  const nextKeys = new Set(incoming.map(([key]) => key));
+  // Create the last-good backup before changing anything. If storage cannot
+  // hold it, refuse the import rather than risking loss of existing progress.
   try {
-    for (const key of Object.keys(snapshot())) localStorage.removeItem(key);
-    for (const [key, value] of incoming) localStorage.setItem(key, value);
+    localStorage.setItem(RECOVERY_KEY, JSON.stringify({ app: 'lok-lingu', version: SAVE_VERSION, exportedAt: new Date().toISOString(), state: before }));
   } catch {
-    return { ok: false, reason: 'Storage is unavailable (private browsing?).' };
+    return { ok: false, reason: 'Not enough storage to back up existing progress. Download a save before trying again.' };
+  }
+  try {
+    // Write replacements first; only remove obsolete keys after writes succeed.
+    for (const [key, value] of incoming) localStorage.setItem(key, value);
+    for (const key of Object.keys(before)) if (!nextKeys.has(key)) localStorage.removeItem(key);
+  } catch {
+    try {
+      for (const key of Object.keys(snapshot())) if (!(key in before)) localStorage.removeItem(key);
+      for (const [key, value] of Object.entries(before)) localStorage.setItem(key, value);
+      return { ok: false, reason: 'Import failed. Your previous progress was restored.' };
+    } catch {
+      return { ok: false, reason: 'Import failed. Your last-good backup is available below; download it before retrying.' };
+    }
   }
 
   return { ok: true, keys: incoming.length };
@@ -99,13 +114,24 @@ export function saveSizeBytes(): number {
   return new Blob([JSON.stringify(exportSave())]).size;
 }
 
-export function downloadSave(): void {
-  const blob = new Blob([JSON.stringify(exportSave(), null, 2)], { type: 'application/json' });
+export function hasRecoverySave(): boolean {
+  try { return !!localStorage.getItem(RECOVERY_KEY); } catch { return false; }
+}
+
+export function downloadRecoverySave(): void {
+  try {
+    const backup = localStorage.getItem(RECOVERY_KEY);
+    if (backup) downloadSave(JSON.parse(backup), 'recovery');
+  } catch { /* backup unavailable */ }
+}
+
+export function downloadSave(save = exportSave(), label = 'save'): void {
+  const blob = new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   const stamp = new Date().toISOString().slice(0, 10);
   a.href = url;
-  a.download = `loklingu-save-${stamp}.json`;
+  a.download = `loklingu-${label}-${stamp}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();

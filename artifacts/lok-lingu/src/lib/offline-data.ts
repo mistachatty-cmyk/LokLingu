@@ -1,3 +1,18 @@
+import { VOCAB_LANGS, VOCAB_ROWS } from '../data/vocabulary-pack.ts';
+import { VOCAB_ROWS_02 } from '../data/vocabulary-pack-02.ts';
+import { VOCAB_ROWS_03 } from '../data/vocabulary-pack-03.ts';
+import { VOCAB_ROWS_04 } from '../data/vocabulary-pack-04.ts';
+import { VOCAB_ROWS_12 } from '../data/vocabulary-pack-12.ts';
+import { VOCAB_ROWS_11 } from '../data/vocabulary-pack-11.ts';
+import { VOCAB_ROWS_10 } from '../data/vocabulary-pack-10.ts';
+import { VOCAB_ROWS_09 } from '../data/vocabulary-pack-09.ts';
+import { VOCAB_ROWS_08 } from '../data/vocabulary-pack-08.ts';
+import { VOCAB_ROWS_07 } from '../data/vocabulary-pack-07.ts';
+import { VOCAB_ROWS_06 } from '../data/vocabulary-pack-06.ts';
+import { VOCAB_ROWS_05 } from '../data/vocabulary-pack-05.ts';
+import { PHRASE_VOCAB_ROWS, PHRASE_VOCAB_ROWS_02 } from '../data/practical-phrases.ts';
+import { READING_ROWS, READING_LANGS } from '../data/vocabulary-readings.ts';
+import { LOCALE_ROWS } from '../data/locale-vocabulary.ts';
 export interface WordEntry {
   word: string;
   translation: string;
@@ -5,52 +20,8 @@ export interface WordEntry {
   pronunciation?: string;
 }
 
-export interface LanguageData {
-  code: string;
-  name: string;
-  categories: string[];
-}
-
-export const FALLBACK_LANGUAGES: LanguageData[] = [
-  { code: 'es', name: 'Spanish', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'fr', name: 'French', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'it', name: 'Italian', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'de', name: 'German', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'ja', name: 'Japanese', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'ko', name: 'Korean', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'pt', name: 'Portuguese', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'zh', name: 'Chinese', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'ru', name: 'Russian', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'ar', name: 'Arabic', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'hi', name: 'Hindi', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'nl', name: 'Dutch', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'pl', name: 'Polish', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'sv', name: 'Swedish', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'tr', name: 'Turkish', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'th', name: 'Thai', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-  { code: 'vi', name: 'Vietnamese', categories: ['numbers', 'colors', 'greetings', 'animals', 'food'] },
-];
-
-export function normalizeLanguagesData(value: unknown): LanguageData[] {
-  if (Array.isArray(value)) {
-    return value.filter(
-      (item): item is LanguageData =>
-        typeof item === 'object' && item !== null && 'code' in item && 'name' in item,
-    );
-  }
-
-  if (value && typeof value === 'object') {
-    const maybeLanguages = (value as { languages?: unknown }).languages;
-    if (Array.isArray(maybeLanguages)) {
-      return maybeLanguages.filter(
-        (item): item is LanguageData =>
-          typeof item === 'object' && item !== null && 'code' in item && 'name' in item,
-      );
-    }
-  }
-
-  return FALLBACK_LANGUAGES;
-}
+// Keep the original public exports for consumers of the full catalog.
+export { FALLBACK_LANGUAGES, normalizeLanguagesData, type LanguageData } from './catalog-metadata.ts';
 
 export const FALLBACK_WORDS: Record<string, Record<string, WordEntry[]>> = {
   es: {
@@ -1449,105 +1420,65 @@ export const FALLBACK_WORDS: Record<string, Record<string, WordEntry[]>> = {
   },
 };
 
-export interface LocalScore {
-  id: number;
-  userId: number;
-  language: string;
-  category: string;
-  count: number;
-  createdAt: string;
-}
-
-const LOCAL_SCORES_KEY = 'lok-lingu-local-scores';
-
-export function saveLocalScore(score: Omit<LocalScore, 'id' | 'createdAt'>) {
-  try {
-    const existingStr = localStorage.getItem(LOCAL_SCORES_KEY);
-    const scores: LocalScore[] = existingStr ? JSON.parse(existingStr) : [];
-    const newScore: LocalScore = {
-      ...score,
-      id: Date.now(),
-      createdAt: new Date().toISOString(),
-    };
-    scores.unshift(newScore);
-    localStorage.setItem(LOCAL_SCORES_KEY, JSON.stringify(scores.slice(0, 100)));
-  } catch (err) {
-    console.error('Failed to save score locally', err);
+// Keep original entries and indexes stable; new packs are shared by Voice,
+// Draw, Recall, Library and LokSets. No untranslated placeholder entries.
+const key = (v: string) => v.normalize('NFC').trim().toLocaleLowerCase('en');
+// Build membership sets once; do not rescan increasingly large lists
+// for each incoming row (important on mobile as the catalog grows).
+const vocabularyKeys=new WeakMap<WordEntry[],{words:Set<string>;meanings:Set<string>}>();
+function keysFor(list:WordEntry[]){
+  let keys=vocabularyKeys.get(list);
+  if(!keys){
+    keys={words:new Set(list.map(w=>key(w.word))),meanings:new Set(list.map(w=>key(w.translation)))};
+    vocabularyKeys.set(list,keys);
   }
+  return keys;
 }
-
-export function getLocalScores(userId?: number): LocalScore[] {
-  try {
-    const existingStr = localStorage.getItem(LOCAL_SCORES_KEY);
-    if (!existingStr) return [];
-    const scores: LocalScore[] = JSON.parse(existingStr);
-    return userId ? scores.filter((s) => s.userId === userId) : scores;
-  } catch (err) {
-    console.error('Failed to read local scores', err);
-    return [];
+for (const row of [...VOCAB_ROWS, ...LOCALE_ROWS, ...VOCAB_ROWS_02, ...VOCAB_ROWS_03, ...VOCAB_ROWS_04, ...PHRASE_VOCAB_ROWS, ...VOCAB_ROWS_05, ...VOCAB_ROWS_06, ...VOCAB_ROWS_07, ...VOCAB_ROWS_08, ...PHRASE_VOCAB_ROWS_02, ...VOCAB_ROWS_09, ...VOCAB_ROWS_10, ...VOCAB_ROWS_11, ...VOCAB_ROWS_12]) {
+  const [category, translation, ...forms] = row.split('|');
+  if (!category || !translation || forms.length !== VOCAB_LANGS.length || forms.some(x => !x.trim())) {
+    throw new Error('Malformed vocabulary row: ' + row);
   }
-}
-
-export function getLocalUserStats(userId: number) {
-  const scores = getLocalScores(userId);
-  const totalGames = scores.length;
-  const bestCount = scores.length > 0 ? Math.max(...scores.map((s) => s.count)) : 0;
-  const totalWordsSpoken = scores.reduce((acc, s) => acc + s.count, 0);
-
-  const langCounts: Record<string, number> = {};
-  const catCounts: Record<string, number> = {};
-  for (const s of scores) {
-    langCounts[s.language] = (langCounts[s.language] ?? 0) + 1;
-    catCounts[s.category] = (catCounts[s.category] ?? 0) + 1;
-  }
-
-  const favoriteLanguage =
-    Object.keys(langCounts).sort((a, b) => langCounts[b] - langCounts[a])[0] ?? null;
-  const favoriteCategory =
-    Object.keys(catCounts).sort((a, b) => catCounts[b] - catCounts[a])[0] ?? null;
-
-  return {
-    userId,
-    totalGames,
-    bestCount,
-    totalWordsSpoken,
-    favoriteLanguage,
-    favoriteCategory,
-    personalBests: scores.slice(0, 10),
-  };
-}
-
-const LIFETIME_PREFIX = 'lok-lingu-lifetime-';
-
-/**
- * Lifetime words for one language, the series behind the stats pie.
- * Only the drawing game used to write these, so a voice player's chart
- * stayed empty no matter how long they played.
- */
-export function incrementLifetimeWords(language: string, by = 1): void {
-  if (!language || language === 'tokens') return;
-  try {
-    const key = `${LIFETIME_PREFIX}${language}`;
-    const current = parseInt(localStorage.getItem(key) || '0', 10) || 0;
-    localStorage.setItem(key, String(current + by));
-  } catch {
-    /* storage unavailable (private mode) — scores still save per run */
-  }
-}
-
-export function getLifetimeWords(): Record<string, number> {
-  const out: Record<string, number> = {};
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key?.startsWith(LIFETIME_PREFIX)) continue;
-      const lang = key.slice(LIFETIME_PREFIX.length);
-      if (lang === 'tokens') continue;
-      const val = parseInt(localStorage.getItem(key) || '0', 10) || 0;
-      if (val > 0) out[lang] = val;
+  const meaning=key(translation);
+  VOCAB_LANGS.forEach((language, i) => {
+    const words = FALLBACK_WORDS[language][category] ??= [];
+    const word = forms[i], form=key(word), keys=keysFor(words);
+    if (!keys.words.has(form)&&!keys.meanings.has(meaning)) {
+      words.push({word, translation, index: words.length});
+      keys.words.add(form);
+      keys.meanings.add(meaning);
     }
-  } catch {
-    /* ignore */
-  }
-  return out;
+  });
 }
+
+/** Draft reading guides are display/search only, never accepted alternate
+ * answers. A hint is tied to an existing exact word and language. */
+const readingHints = new Map<string,string>();
+for(const row of READING_ROWS){
+  const [category,english,...readings]=row.split('|');
+  if(readings.length!==READING_LANGS.length||readings.some(r=>!r.trim()))throw new Error('Malformed reading row: '+row);
+  READING_LANGS.forEach((language,i)=>{
+    const entry=FALLBACK_WORDS[language]?.[category]?.find(w=>key(w.translation)===key(english));
+    if(!entry)throw new Error('Missing reading target: '+language+':'+english);
+    readingHints.set(language+':'+key(entry.word),readings[i]);
+  });
+}
+export function getVocabularyReadingHint(language:string,word:string):string|undefined{
+  return readingHints.get(language+':'+key(word));
+}
+
+/** Remote packs may add words, but cannot hide the larger offline catalog. */
+export function mergeWordLists(local: WordEntry[], remote: unknown): WordEntry[] {
+  const result = [...local];
+  const used = new Set(local.map(w => key(w.word)));
+  if (Array.isArray(remote)) for (const candidate of remote) {
+    if (!candidate || typeof candidate.word !== 'string' || typeof candidate.translation !== 'string' ||
+        !candidate.word.trim() || !candidate.translation.trim() || used.has(key(candidate.word))) continue;
+    used.add(key(candidate.word));
+    result.push({word:candidate.word,translation:candidate.translation,index:result.length,
+      pronunciation:typeof candidate.pronunciation === 'string' ? candidate.pronunciation : undefined});
+  }
+  return result;
+}
+
+export { saveLocalScore, getLocalScores, getLocalUserStats, incrementLifetimeWords, getLifetimeWords, type LocalScore } from './local-progress.ts';

@@ -1,37 +1,27 @@
 import { useState, useEffect } from 'react';
+import { PROFILE_EVENT, PROFILE_ID_KEY, PROFILE_NAME_KEY, readLocalProfile, writeLocalProfile } from '../lib/local-profile';
 
 export function useUser() {
-  const [userId, setUserId] = useState<number | null>(() => {
-    const stored = localStorage.getItem('lok-lingu-userid');
-    return stored ? parseInt(stored) : null;
-  });
-  const [username, setUsername] = useState<string>(() => {
-    return localStorage.getItem('lok-lingu-username') || '';
-  });
-
-  const saveUser = (id: number, name: string) => {
-    setUserId(id);
-    setUsername(name);
-    localStorage.setItem('lok-lingu-userid', id.toString());
-    localStorage.setItem('lok-lingu-username', name);
+  const [profile,setProfile]=useState(readLocalProfile);
+  const saveUser = (id: number, name: string):boolean => {
+    const saved=writeLocalProfile(id,name);
+    if(saved){
+      setProfile(readLocalProfile());
+      window.dispatchEvent(new Event(PROFILE_EVENT));
+    }
+    return saved;
   };
-
   useEffect(() => {
-    const handleStorageChange = (event: StorageEvent) => {
-      if (event.key === 'lok-lingu-userid') {
-        setUserId(event.newValue ? parseInt(event.newValue) : null);
-      }
-      if (event.key === 'lok-lingu-username') {
-        setUsername(event.newValue || '');
-      }
+    const refresh=()=>setProfile(readLocalProfile());
+    const handleStorageChange=(event:StorageEvent)=>{
+      if(event.key===null||event.key===PROFILE_ID_KEY||event.key===PROFILE_NAME_KEY)refresh();
     };
-
-    window.addEventListener('storage', handleStorageChange);
-
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
+    window.addEventListener('storage',handleStorageChange);
+    window.addEventListener(PROFILE_EVENT,refresh);
+    return ()=>{
+      window.removeEventListener('storage',handleStorageChange);
+      window.removeEventListener(PROFILE_EVENT,refresh);
     };
   }, []);
-
-  return { userId, username, saveUser };
+  return {...profile,saveUser};
 }

@@ -75,7 +75,7 @@ export function GameWord({
   // Reduced motion collapses every effect to a static render. The word is
   // always legible — that rule outranks all of this.
   const active = prefersReducedMotion ? 'none' : effect;
-  const perLetter = active !== 'none' && !isWholeWordEffect(active);
+  const perLetter = active !== 'none' && !isWholeWordEffect(active) && shown.length <= 120;
   const block = isWholeWordEffect(active) ? blockMotion(active) : null;
 
   const units = splitWord(shown ?? '', presentation?.chunks);
@@ -128,10 +128,11 @@ export function GameWord({
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -12 }}
         transition={{ duration: 0.22 }}
-        className={`relative flex flex-col items-center ${className}`}
+        className={`relative flex flex-col items-center max-w-full ${className}`}
       >
         <motion.h1
-          className={`game-word font-black tracking-tighter capitalize leading-none transition-colors duration-200 ${
+          dir="auto"
+          className={`game-word font-black tracking-tighter leading-none break-words max-w-full transition-colors duration-200 ${
             feedback === 'hit'
               ? 'text-primary'
               : feedback === 'miss'
@@ -141,6 +142,7 @@ export function GameWord({
           style={{
             // Must be undefined rather than '' on hit/miss, or this inline
             // value beats the Tailwind colour class.
+            overflowWrap: 'anywhere',
             color: presentation?.tint ?? (feedback === 'idle' ? 'var(--word-color)' : undefined),
             ['--word-size-mobile' as string]: scaleCeiling(size.mobile),
             ['--word-size-desktop' as string]: scaleCeiling(size.desktop),
@@ -199,7 +201,7 @@ export function GameWord({
         )}
 
         {translation !== undefined && (
-          <p className="text-xl md:text-3xl italic opacity-50 mt-5">{translation || '—'}</p>
+          <p className="text-xl md:text-3xl italic opacity-50 mt-5 max-w-full break-words [overflow-wrap:anywhere]">{translation || '—'}</p>
         )}
 
         {pronunciation && (

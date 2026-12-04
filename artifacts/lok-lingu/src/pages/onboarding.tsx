@@ -4,10 +4,10 @@ import { ChevronRight, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { setOnboardingComplete } from '@/lib/journal';
+import { setOnboardingComplete } from '@/lib/onboarding-status';
 import { useLocation } from 'wouter';
-import { useCreateUser } from '@workspace/api-client-react';
 import { useUser } from '@/hooks/use-user';
+import { localProfileId } from '@/lib/local-profile';
 
 interface OnboardingData {
   username: string;
@@ -62,7 +62,7 @@ const STEPS: {
             autoFocus
           />
           <p className="text-[11px] text-muted-foreground mt-1.5">
-            Shows on the leaderboard.
+            Shows on your personal leaderboard on this device.
           </p>
         </div>
         <div>
@@ -204,7 +204,6 @@ const STEPS: {
 export function OnboardingPage({ onDone }: { onDone?: () => void } = {}) {
   const [, navigate] = useLocation();
   const { userId, saveUser } = useUser();
-  const createUser = useCreateUser();
   const [step, setStep] = useState(0);
   const [data, setData] = useState<OnboardingData>({ username: '', language: 'es', mode: 'voice' });
 
@@ -254,23 +253,9 @@ export function OnboardingPage({ onDone }: { onDone?: () => void } = {}) {
       return;
     }
 
-    // Write the profile synchronously with a local id, then dismiss. Doing
-    // this before the network call means the tour never hangs on a slow or
-    // absent backend, and the home screen can read the name the instant it
-    // takes over.
-    const localId = userId || Math.floor(Math.random() * 899999) + 100000;
-    saveUser(localId, name);
+    // A display alias is entirely local and never reconciled to an unverified server ID.
+    saveUser(localProfileId(userId), name);
     close();
-
-    // Reconcile with the server id in the background. Failure is fine —
-    // the local profile above already stands on its own.
-    createUser.mutate(
-      { data: { username: name } },
-      {
-        onSuccess: (user) => saveUser(user.id, user.username),
-        onError: () => {},
-      },
-    );
   };
 
   const handleNext = () => {

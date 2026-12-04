@@ -1,16 +1,16 @@
 /* ------------------------------------------------------------------
    How complete is a given language/category?
 
-   Deliberately *derived* from FALLBACK_WORDS rather than hand-maintained.
+   Deliberately *derived* from FALLBACK_WORDS via the generated catalog index.
    A hand-kept list of "which categories are thin" drifts the moment
    somebody adds words; counting the real data cannot.
 
-   `numbers` is special: languages with a generator count to infinity, so
-   they are always complete regardless of how long the seed table is.
+   `numbers` is special: languages with a generator support endless exact digit counting;
+   cardinal word range and editorial coverage are disclosed separately.
 ------------------------------------------------------------------ */
 
-import { FALLBACK_WORDS } from './offline-data';
-import { supportsInfiniteCounting } from './number-words';
+import { catalogWordCount } from './catalog-metadata';
+import { cardinalLimit, supportsInfiniteCounting } from './number-words';
 
 export type Coverage = 'full' | 'beta' | 'experimental' | 'missing';
 
@@ -22,7 +22,7 @@ export const BETA_THRESHOLD = 10;
 export interface CoverageInfo {
   coverage: Coverage;
   count: number;
-  /** True when the category counts forever and the count is irrelevant. */
+  /** True when the number engine supports endless exact digit counting. */
   infinite: boolean;
   label: string;
   /** One line explaining the mark, used as the tap/hover note. */
@@ -30,8 +30,7 @@ export interface CoverageInfo {
 }
 
 export function wordCount(language: string, category: string): number {
-  const list = FALLBACK_WORDS?.[language]?.[category];
-  return Array.isArray(list) ? list.length : 0;
+  return catalogWordCount(language, category);
 }
 
 export function getCoverage(language: string, category: string): CoverageInfo {
@@ -42,8 +41,8 @@ export function getCoverage(language: string, category: string): CoverageInfo {
       coverage: 'full',
       count,
       infinite: true,
-      label: 'Infinite',
-      note: 'Numbers are generated, so you can count as high as you like.',
+      label: 'Endless',
+      note: `Cardinal words through ${cardinalLimit(language)?.toLocaleString('en-US')}; exact digit reading beyond.`,
     };
   }
 
@@ -53,7 +52,7 @@ export function getCoverage(language: string, category: string): CoverageInfo {
       count,
       infinite: false,
       label: 'Not ready',
-      note: 'No word list yet — picking this falls back to numbers.',
+      note: 'No word list yet — choose a supported topic.',
     };
   }
 
@@ -62,8 +61,8 @@ export function getCoverage(language: string, category: string): CoverageInfo {
       coverage: 'full',
       count,
       infinite: false,
-      label: 'Complete',
-      note: `${count} words, fully reviewed.`,
+      label: 'Expanded',
+      note: `${count} entries; language review status is separate.`,
     };
   }
 

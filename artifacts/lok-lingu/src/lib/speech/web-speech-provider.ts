@@ -98,6 +98,7 @@ export function createWebSpeechProvider(init: ProviderInit): SpeechProvider {
         audio: { echoCancellation: true, noiseSuppression: true },
         video: false,
       });
+      if (destroyed) { stream.getTracks().forEach(t => t.stop()); return; }
       micStream = stream;
 
       const ctx = new AudioContext({ sampleRate: 48000 });
@@ -105,6 +106,7 @@ export function createWebSpeechProvider(init: ProviderInit): SpeechProvider {
 
       // iOS Safari starts AudioContexts suspended — must resume on user gesture
       if (ctx.state === 'suspended') await ctx.resume();
+      if (destroyed) return;
 
       const source = ctx.createMediaStreamSource(stream);
 
@@ -114,6 +116,7 @@ export function createWebSpeechProvider(init: ProviderInit): SpeechProvider {
         const base: string = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
         const workletUrl = base.endsWith('/') ? `${base}audio-processor.js` : `${base}/audio-processor.js`;
         await ctx.audioWorklet.addModule(workletUrl);
+        if (destroyed) return;
         const node = new AudioWorkletNode(ctx, 'audio-keepalive');
         source.connect(node);
         // Don't connect to destination — we don't want to hear the mic
@@ -122,6 +125,7 @@ export function createWebSpeechProvider(init: ProviderInit): SpeechProvider {
         /* AudioWorklet not supported — use silent gain fallback */
       }
 
+      if (destroyed) return;
       if (!workletOk) {
         // Gain node at near-zero volume keeps context running without feedback.
         // Must be > 0: iOS suspends contexts with gain === 0.
@@ -168,27 +172,26 @@ export function createWebSpeechProvider(init: ProviderInit): SpeechProvider {
     r.maxAlternatives = 5;
     r.lang = lang;
 
-    r.onstart = () => callbacks.onListening();
+    r.onstart = () => { if (!destroyed && rec === r) callbacks.onListening(); };
 
     r.onresult = (event: SpeechResultEvent) => {
+      if (destroyed || rec !== r) return;
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
         const isFinal = !!result.isFinal;
-        // Every alternative is offered to the matcher — the engine's second
-        // guess is often the correct word.
-        for (let j = 0; j < (result.length ?? 1); j++) {
-          const transcript = result[j]?.transcript?.trim();
-          if (transcript) callbacks.onUpdate({ transcript, isFinal });
-        }
+        // A recognizer result is one attempt, not five independent misses.
+        const alternatives = Array.from({length: result.length ?? 1}, (_, j) => result[j]?.transcript?.trim()).filter(Boolean);
+        if (alternatives.length) callbacks.onUpdate({ transcript: alternatives[0], alternatives: alternatives.slice(1), isFinal });
       }
     };
 
-    r.onerror = (e) => callbacks.onError(mapError(e?.error ?? 'unknown'), e?.error);
+    r.onerror = (e) => { if (!destroyed && rec === r) callbacks.onError(mapError(e?.error ?? 'unknown'), e?.error); };
     r.onend = () => {
       // iOS Safari requires a NEW SpeechRecognition instance for every
       // start() call — reusing the same object after onend causes silent
       // failures on subsequent restarts. Clearing rec here forces build()
       // to create a fresh instance on the next start().
+      if (rec !== r) return;
       rec = null;
       callbacks.onSessionEnd();
     };

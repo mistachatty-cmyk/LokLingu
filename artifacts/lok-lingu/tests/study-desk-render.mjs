@@ -1,0 +1,31 @@
+import {createServer} from 'vite';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {Router} from 'wouter';
+import assert from 'node:assert/strict';
+const data=new Map([['lok-lingu-lang','es']]);
+globalThis.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k),get length(){return data.size},key:i=>[...data.keys()][i]??null};
+const server=await createServer({optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true,watch:null},appType:'custom'});
+try {
+  const desk=await server.ssrLoadModule('/src/lib/study-desk.ts');
+  const now=Date.now();
+  const note={lang:'es',word:'cabeza',firstSeen:now-86400000*30,lastSeen:now-86400000*30,notes:'',starred:false,attempts:4,correctCount:4,box:4};
+  const topics=desk.buildStudyProgress('es',[note,{...note,word:'CABEZA'}, {...note,lang:'fr'}, {...note,word:'ojo',attempts:0},null]);
+  assert.equal(topics.length,23);
+  const body=topics.find(t=>t.category==='body_parts');
+  assert.equal(body.practiced,1);assert.equal(body.mastered,1);assert.equal(body.due,1);
+  assert.equal(desk.recommendedTopic(topics).category,'body_parts');
+  assert.equal(desk.recommendedTopic(desk.buildStudyProgress('es',[])).category,'greetings');
+  assert.deepEqual(desk.buildStudyProgress('__proto__',[]),[]);
+  const r={language:'es',category:'house',mode:'draw'};
+  assert.deepEqual(desk.parseRoutines(JSON.stringify([r,r,{...r,language:'__proto__'},{...r,mode:'bad'}])),[r]);
+  assert.deepEqual(desk.parseRoutines('{'),[]);
+  assert.ok(desk.saveRoutines([r]));assert.deepEqual(desk.readRoutines(),[r]);
+  const {default:Study}=await server.ssrLoadModule('/src/pages/study-desk.tsx');
+  const markup=renderToStaticMarkup(React.createElement(Router,{ssrPath:'/study'},React.createElement(Study)));
+  for(const label of ['Study Desk','Daily Deck','Build a focused deck','Suggested next session','Saved routines','Vocabulary progress by topic','Memory Vault','Voice','Draw','Number Lab','Home'])assert.ok(markup.includes(label),label);
+  const {default:Dictation}=await server.ssrLoadModule('/src/pages/number-dictation.tsx');
+  const dictation=renderToStaticMarkup(React.createElement(Router,{ssrPath:'/numbers/listen'},React.createElement(Dictation)));
+  for(const label of ['Number Dictation','100 digits','Generate a challenge','0/0 correct','Device voice list not confirmed'])assert.ok(dictation.includes(label),label);
+  console.log('PASS: Study Desk recommendation, deduplication, routine validation, and both new pages render.');
+} finally {await server.close();}

@@ -59,7 +59,6 @@ export interface StudySet {
 
 const STORAGE_WORD_NOTES = 'lok-lingu-word-notes';        // Record<`${lang}-${word}`, WordNote>
 const STORAGE_STUDY_SETS = 'lok-lingu-study-sets';        // StudySet[]
-const STORAGE_ONBOARDING_SEEN = 'lok-lingu-onboarding-seen';
 
 /**
  * Get a note for a specific word, or null if not annotated.
@@ -362,16 +361,4 @@ export function importJournal(data: unknown): boolean {
   }
 }
 
-/**
- * Mark onboarding as seen.
- */
-export function setOnboardingComplete(): void {
-  localStorage.setItem(STORAGE_ONBOARDING_SEEN, 'true');
-}
-
-/**
- * Check if onboarding has been seen.
- */
-export function onboardingComplete(): boolean {
-  return localStorage.getItem(STORAGE_ONBOARDING_SEEN) === 'true';
-}
+export { setOnboardingComplete, onboardingComplete } from './onboarding-status.ts';

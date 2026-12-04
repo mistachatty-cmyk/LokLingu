@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useUser } from '../hooks/use-user';
-import { useGetUserStats } from '@workspace/api-client-react';
 import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,39 +14,8 @@ import { getAllLifetimeWords } from '@/hooks/use-celebration';
 
 export default function Stats() {
   const { userId, username } = useUser();
-  const { data: apiStats, isLoading, isError } = useGetUserStats(userId!, {
-    query: { enabled: !!userId, queryKey: ['userStats', userId] },
-  });
-
-  const localStats = userId ? getLocalUserStats(userId) : null;
-  const stats =
-    apiStats && typeof apiStats === 'object' && !Array.isArray(apiStats) ? apiStats : localStats;
-
-  if (!userId) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[calc(100vh-4rem)] p-6 text-center space-y-6">
-        <Target className="w-16 h-16 text-muted-foreground" />
-        <h2 className="text-2xl font-bold">No Data Found</h2>
-        <p className="text-muted-foreground">Set an alias on the home screen to track your stats.</p>
-        <div className="flex flex-col gap-3 w-full max-w-xs">
-          <Link href="/">
-            <Button size="lg" className="w-full uppercase tracking-widest font-bold">
-              Set Alias &amp; Play
-            </Button>
-          </Link>
-          <Link href="/">
-            <Button variant="outline" size="lg" className="w-full uppercase tracking-widest font-bold gap-2">
-              <Home className="w-4 h-4" /> Home
-            </Button>
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  if (isLoading && !localStats) {
-    return <div className="p-6 text-center pt-24 text-muted-foreground">Loading stats...</div>;
-  }
+  // One device-local learning history, including runs before an alias was set.
+  const stats = getLocalUserStats(userId ?? 1, true);
 
   const totalWords = useMemo(
     () => Object.values(getLifetimeWords()).reduce((a, b) => a + b, 0),
@@ -96,8 +64,8 @@ export default function Stats() {
   return (
     <div className="p-6 space-y-8 pt-12 pb-24">
       <div className="space-y-2">
-        <h1 className="text-4xl font-black tracking-tighter uppercase">{username}</h1>
-        <p className="text-muted-foreground font-serif italic">Operative Profile</p>
+        <h1 className="text-4xl font-black tracking-tighter uppercase">{username || "Guest"}</h1>
+        <p className="text-muted-foreground font-serif italic">Local learning profile · this device</p><p className="text-xs text-muted-foreground">Run statistics cover up to 100 recent saved runs; lifetime word totals are tracked separately.</p>
       </div>
 
       {/* Hero word-count stat — the word count itself should read as the

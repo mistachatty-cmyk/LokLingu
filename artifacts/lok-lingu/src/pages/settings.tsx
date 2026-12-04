@@ -1,5 +1,7 @@
+import { getExperience, setExperience, type Experience } from '@/lib/experience';
+import { ExperiencePicker } from '@/components/experience-picker';
 import { useState, type ReactNode } from 'react';
-import { useLocation } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { ArrowLeft, Volume2, VolumeX, Eye, Gamepad2, User, type LucideProps } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { useSettings, type ResponseSpeed, type MatchTolerance, type EventFrequency } from '@/hooks/use-settings';
@@ -75,6 +77,8 @@ export default function SettingsPage() {
   const [, setLocation] = useLocation();
   const { responseSpeed, matchTolerance, autoSpeak, heartsMode, eventFrequency, set } = useSettings();
 
+  const [voiceExperience, setVoiceExperience] = useState<Experience>(() => getExperience('voice'));
+  const [drawExperience, setDrawExperience] = useState<Experience>(() => getExperience('draw'));
   const [reducedMotion, setReducedMotion] = useState(() => readBool(REDUCED_MOTION_KEY, false));
   const [showTranslation, setShowTranslation] = useState(() => readBool(SHOW_TRANSLATION_KEY, true));
   const [navStyle, setNavStyle] = useState<'classic' | 'morphic'>(
@@ -110,6 +114,10 @@ export default function SettingsPage() {
       </div>
 
       <div className="flex-1 px-5 py-6 space-y-8">
+        <Link href="/integrations" className="block rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-1">
+          <p className="font-bold">Connections &amp; privacy</p>
+          <p className="text-xs text-muted-foreground">GSix integration status, guest playtime, local saves and account availability.</p>
+        </Link>
 
         {/* ── DISPLAY ─────────────────────────────────────────────────── */}
         <section className="space-y-1">
@@ -175,6 +183,10 @@ export default function SettingsPage() {
         {/* ── GAMEPLAY ────────────────────────────────────────────────── */}
         <section className="space-y-1">
           <SectionHeader icon={Gamepad2} label="Gameplay" />
+          <div className="space-y-2 py-2">
+            <ExperiencePicker mode="voice" value={voiceExperience} onChange={(v) => { setExperience('voice', v); setVoiceExperience(v); }} />
+            <ExperiencePicker mode="draw" value={drawExperience} onChange={(v) => { setExperience('draw', v); setDrawExperience(v); }} />
+          </div>
 
           <SettingRow
             label="Hearts mode"
@@ -219,7 +231,7 @@ export default function SettingsPage() {
 
           <SettingRow
             label="Match tolerance"
-            sublabel="How close your spoken answer needs to be"
+            sublabel="Strict: written target; Normal: known readings; Loose: spacing variants"
           >
             <ChipGroup
               value={matchTolerance}

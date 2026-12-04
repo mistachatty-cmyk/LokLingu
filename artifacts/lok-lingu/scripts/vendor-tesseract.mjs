@@ -68,7 +68,10 @@ async function main() {
   await mkdir(OUT, { recursive: true });
 
   const workerDir = path.join(await resolvePackageDir('tesseract.js'), 'dist');
-  const coreDir = await resolvePackageDir('tesseract.js-core');
+  // Always resolve the core relative to the worker package; other
+  // globally installed versions may expose incompatible assets.
+  const tessDir = await resolvePackageDir('tesseract.js');
+  const coreDir = path.dirname(require.resolve('tesseract.js-core/package.json', { paths: [tessDir] }));
 
   console.log('Vendoring Tesseract.js runtime (from installed packages, no network)…');
   const worker = await copyIfPresent(
@@ -91,6 +94,7 @@ async function main() {
     const js = await copyIfPresent(path.join(coreDir, `${base}.wasm.js`), path.join(OUT, `${base}.wasm.js`));
     const wasm = await copyIfPresent(path.join(coreDir, `${base}.wasm`), path.join(OUT, `${base}.wasm`));
     console.log(`  ${js && wasm ? '✓' : '✗'} ${base}.wasm{,.js}`);
+    if (!js || !wasm) throw new Error(`Missing expected OCR runtime: ${base}`);
   }
 
   const dest = path.join(OUT, 'eng.traineddata.gz');
@@ -112,8 +116,8 @@ async function main() {
     }
   }
 
-  console.log('\nDone. Latin-script languages (es/fr/de/it/pt/nl/pl/sv/tr/vi/en) are now fully');
-  console.log('local. Non-Latin scripts (ja/ko/zh/ru/ar/hi/th) still fetch their own trained-');
+  console.log('\nDone. OCR runtime is ready. English trained data is local if downloaded;');
+  console.log('Non-Latin scripts (ja/ko/zh/ru/ar/hi/th) still fetch their own trained-');
   console.log('data pack from the CDN on first use in Draw mode for that language — those');
   console.log('packs are 10-40 MB each and shipping all seven by default would bloat every');
   console.log('deploy for languages most players never pick.');

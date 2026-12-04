@@ -6,8 +6,8 @@
    language, so we generate the spoken form of an arbitrary integer
    instead of reading from a fixed table.
 
-   Every generator covers 0 .. 999,999,999. Above that we return null and
-   the caller falls back to the word list.
+   Cardinal forms are grouped by each language’s naming convention. Beyond
+   the supported cardinal scale, exact digit-by-digit reading continues.
 ------------------------------------------------------------------ */
 
 export interface GeneratedNumber {
@@ -15,6 +15,8 @@ export interface GeneratedNumber {
   translation: string;
   /** Latin-script hint used both for display and as a recognition alternate. */
   pronunciation?: string;
+  reading: 'cardinal' | 'digits';
+  decimal: string;
 }
 
 /* ── English (also used for the translation column) ─────────────── */
@@ -70,22 +72,7 @@ function enBelow1000(n: number): string {
 }
 
 export function enNumber(n: number): string {
-  if (n === 0) return 'zero';
-  const parts: string[] = [];
-  const groups: [number, string][] = [
-    [1_000_000, 'million'],
-    [1_000, 'thousand'],
-  ];
-  let rest = n;
-  for (const [size, label] of groups) {
-    const q = Math.floor(rest / size);
-    if (q) {
-      parts.push(`${enBelow1000(q)} ${label}`);
-      rest %= size;
-    }
-  }
-  if (rest) parts.push(enBelow1000(rest));
-  return parts.join(' ');
+  return generateNumber(n, 'en')?.word ?? '';
 }
 
 /* ── Romance ────────────────────────────────────────────────────── */
@@ -157,7 +144,7 @@ function esNumber(n: number): string {
   const mil = Math.floor(n / 1000);
   const rest = n % 1000;
   if (!mil) return esBelow1000(rest);
-  const head = mil === 1 ? 'mil' : `${esBelow1000(mil)} mil`;
+  const head = mil === 1 ? 'mil' : `${esBelow1000(mil).replace(/veintiuno$/, 'veintiún').replace(/uno$/, 'un')} mil`;
   return rest ? `${head} ${esBelow1000(rest)}` : head;
 }
 
@@ -224,7 +211,7 @@ function frNumber(n: number): string {
   const mil = Math.floor(n / 1000);
   const rest = n % 1000;
   if (!mil) return frBelow1000(rest);
-  const head = mil === 1 ? 'mille' : `${frBelow1000(mil)} mille`;
+  const head = mil === 1 ? 'mille' : `${frBelow1000(mil).replace(/cents$/, 'cent').replace(/vingts$/, 'vingt')} mille`;
   return rest ? `${head} ${frBelow1000(rest)}` : head;
 }
 
@@ -281,7 +268,7 @@ function itBelow1000(n: number): string {
   const r = n % 100;
   if (!h) return itBelow100(r);
   const head = h === 1 ? 'cento' : `${IT_UNITS[h]}cento`;
-  return r ? `${head}${itBelow100(r)}` : head;
+  return r ? `${r >= 80 && r < 90 ? head.slice(0,-1) : head}${itBelow100(r)}` : head;
 }
 
 function itNumber(n: number): string {
@@ -362,7 +349,7 @@ function ptNumber(n: number): string {
   const rest = n % 1000;
   if (!mil) return ptBelow1000(rest);
   const head = mil === 1 ? 'mil' : `${ptBelow1000(mil)} mil`;
-  return rest ? `${head} e ${ptBelow1000(rest)}` : head;
+  return rest ? `${head}${rest < 100 || rest % 100 === 0 ? ' e ' : ' '}${ptBelow1000(rest)}` : head;
 }
 
 /* ── Germanic ───────────────────────────────────────────────────── */
@@ -426,7 +413,7 @@ function deNumber(n: number): string {
   const mil = Math.floor(n / 1000);
   const rest = n % 1000;
   if (!mil) return deBelow1000(rest);
-  const head = mil === 1 ? 'eintausend' : `${deBelow1000(mil)}tausend`;
+  const head = mil === 1 ? 'eintausend' : `${deBelow1000(mil).replace(/eins$/, 'ein')}tausend`;
   return rest ? `${head}${deBelow1000(rest)}` : head;
 }
 
@@ -797,19 +784,6 @@ function cjkBelow10000(n: number, s: CjkSpec): string {
   return out.join(s.sep);
 }
 
-function cjkNumber(n: number, s: CjkSpec): string {
-  if (n === 0) return s.zero;
-  const parts: string[] = [];
-  const man = Math.floor(n / 10000);
-  const rest = n % 10000;
-  if (man) {
-    const body = cjkBelow10000(man, s);
-    parts.push(man === 1 && s.dropOneBefore.includes('myriad') ? s.myriad : `${body}${s.myriad}`);
-  }
-  if (rest) parts.push(cjkBelow10000(rest, s));
-  return parts.join(s.sep);
-}
-
 const ZH: CjkSpec = {
   digits: ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'],
   ten: '十',
@@ -916,58 +890,10 @@ function viBelow1000(n: number): string {
   return `${head} ${viBelow100(r)}`;
 }
 
-function viNumber(n: number): string {
-  if (n === 0) return 'không';
-  const mil = Math.floor(n / 1000);
-  const rest = n % 1000;
-  if (!mil) return viBelow1000(rest);
-  const head = `${viBelow1000(mil)} nghìn`;
-  if (!rest) return head;
-  if (rest < 100) return `${head} không trăm ${viBelow100(rest)}`;
-  return `${head} ${viBelow1000(rest)}`;
-}
-
 /* ── Thai ───────────────────────────────────────────────────────── */
 
 const TH_UNITS = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
 const TH_ROMAN = ['sun', 'nueng', 'song', 'sam', 'si', 'ha', 'hok', 'chet', 'paet', 'kao'];
-
-function thBelow100(n: number, roman: boolean): string {
-  const U = roman ? TH_ROMAN : TH_UNITS;
-  const TEN = roman ? 'sip' : 'สิบ';
-  const YI = roman ? 'yi' : 'ยี่';
-  const ET = roman ? 'et' : 'เอ็ด';
-  if (n < 10) return U[n];
-  const t = Math.floor(n / 10);
-  const u = n % 10;
-  const tens = t === 1 ? TEN : t === 2 ? `${YI}${roman ? '-' : ''}${TEN}` : `${U[t]}${roman ? '-' : ''}${TEN}`;
-  if (!u) return tens;
-  const unit = u === 1 ? ET : U[u];
-  return roman ? `${tens}-${unit}` : `${tens}${unit}`;
-}
-
-function thBelow1000(n: number, roman: boolean): string {
-  const U = roman ? TH_ROMAN : TH_UNITS;
-  const HUN = roman ? 'roi' : 'ร้อย';
-  const h = Math.floor(n / 100);
-  const r = n % 100;
-  if (!h) return thBelow100(r, roman);
-  const head = roman ? `${U[h]}-${HUN}` : `${U[h]}${HUN}`;
-  if (!r) return head;
-  return roman ? `${head}-${thBelow100(r, roman)}` : `${head}${thBelow100(r, roman)}`;
-}
-
-function thNumber(n: number, roman = false): string {
-  const U = roman ? TH_ROMAN : TH_UNITS;
-  if (n === 0) return U[0];
-  const THOU = roman ? 'phan' : 'พัน';
-  const mil = Math.floor(n / 1000);
-  const rest = n % 1000;
-  if (!mil) return thBelow1000(rest, roman);
-  const head = roman ? `${thBelow1000(mil, roman)}-${THOU}` : `${thBelow1000(mil, roman)}${THOU}`;
-  if (!rest) return head;
-  return roman ? `${head}-${thBelow1000(rest, roman)}` : `${head}${thBelow1000(rest, roman)}`;
-}
 
 /* ── Hindi (1–100 are individually irregular) ───────────────────── */
 
@@ -1071,51 +997,204 @@ function arNumber(n: number): string {
   const mil = Math.floor(n / 1000);
   const rest = n % 1000;
   if (!mil) return arBelow1000(rest);
-  const head = mil === 1 ? 'ألف' : mil === 2 ? 'ألفان' : `${arBelow1000(mil)} آلاف`;
+  const head = arabicScale(mil, 'ألف', 'ألفان', 'آلاف');
   return rest ? `${head} و${arBelow1000(rest)}` : head;
 }
 
-/* ── Registry ───────────────────────────────────────────────────── */
 
+/* ── Exact large integers, with language-specific scale naming ──── */
 type Generator = (n: number) => { word: string; pronunciation?: string };
-
-const GENERATORS: Record<string, Generator> = {
-  en: (n) => ({ word: enNumber(n) }),
-  es: (n) => ({ word: esNumber(n) }),
-  fr: (n) => ({ word: frNumber(n) }),
-  it: (n) => ({ word: itNumber(n) }),
-  pt: (n) => ({ word: ptNumber(n) }),
-  de: (n) => ({ word: deNumber(n) }),
-  nl: (n) => ({ word: nlNumber(n) }),
-  sv: (n) => ({ word: svNumber(n) }),
-  ru: (n) => ({ word: ruNumber(n) }),
-  pl: (n) => ({ word: plNumber(n) }),
-  tr: (n) => ({ word: trNumber(n) }),
-  vi: (n) => ({ word: viNumber(n) }),
-  hi: (n) => ({ word: hiNumber(n) }),
-  ar: (n) => ({ word: arNumber(n) }),
-  zh: (n) => ({ word: cjkNumber(n, ZH), pronunciation: cjkNumber(n, ZH_PINYIN) }),
-  ja: (n) => ({ word: cjkNumber(n, JA_KANJI), pronunciation: cjkNumber(n, JA_ROMAJI) }),
-  ko: (n) => ({ word: cjkNumber(n, KO), pronunciation: cjkNumber(n, KO_ROMAN) }),
-  th: (n) => ({ word: thNumber(n), pronunciation: thNumber(n, true) }),
+type Scale = (group: number, power: number) => string;
+function groups(n: number, base: number, spell: Scale, separator = ' '): string {
+  const out: string[] = [];
+  for (let power = 0; n > 0; power++, n = Math.floor(n / base)) {
+    const part = n % base;
+    if (part) out.unshift(spell(part, power));
+  }
+  return out.join(separator);
+}
+function inflect(n: number, forms: string[]): string {
+  const u = n % 10, t = n % 100;
+  return forms[t >= 11 && t <= 14 ? 2 : u === 1 ? 0 : u >= 2 && u <= 4 ? 1 : 2];
+}
+function arabicScale(n: number, singular: string, dual: string, plural: string): string {
+  if (n === 1) return singular;
+  if (n === 2) return dual;
+  return `${arBelow1000(n)} ${n >= 3 && n <= 10 ? plural : singular}`;
+}
+function largeWestern(n: number, low: (n: number) => string, scale: Scale, join = ' '): string {
+  const upper = Math.floor(n / 1_000_000);
+  const lower = n % 1_000_000;
+  return upper ? [groups(upper, 1000, (g,p) => scale(g,p+2)), lower ? low(lower) : ''].filter(Boolean).join(join) : low(n);
+}
+const western = (n: number, low: (n: number)=>string, below: (n:number)=>string, names: string[][], one?: string) =>
+  largeWestern(n,low,(g,p)=>`${g===1 && one ? one : below(g)} ${names[p-2][g===1?0:1]}`);
+function spanish(n:number):string {
+  // Spanish uses long scale: 10^9 is mil millones, not a billion.
+  if(n<1e6) return esNumber(n);
+  const b=Math.floor(n/1e12), m=Math.floor(n/1e6)%1e6, r=n%1e6;
+  const noun=(x:number,label:string,plural:string)=>x===1?'un '+label:esNumber(x).replace(/veintiuno$/,'veintiún').replace(/uno$/,'un')+' '+plural;
+  return [b?noun(b,'billón','billones'):'',m?noun(m,'millón','millones'):'',r?esNumber(r):''].filter(Boolean).join(' ');
+}
+function eastAsian(n: number, spec: CjkSpec, powers: string[], chinese=false, japaneseRoman=false): string {
+  if (!n) return spec.zero;
+  const out: string[] = [];
+  const chunks: number[] = [];
+  for(;n>0;n=Math.floor(n/10000)) chunks.unshift(n%10000);
+  let gap=false;
+  for(let i=0;i<chunks.length;i++){
+    const value=chunks[i], power=chunks.length-1-i;
+    if(!value){if(out.length)gap=true;continue;}
+    if(chinese && out.length && (gap || value<1000)) out.push(spec.zero);
+    gap=false;
+    let part:string;
+    if(chinese){
+      const units=[spec.thousand,spec.hundred,spec.ten,''];
+      const digits=String(value).padStart(4,'0').split('').map(Number);
+      const pieces:string[]=[]; let skipped=false;
+      digits.forEach((d,j)=>{
+        if(!d){if(pieces.length)skipped=true;return;}
+        if(skipped)pieces.push(spec.zero);
+        skipped=false;
+        const omit=d===1&&j===2&&!pieces.length&&!out.length;
+        pieces.push((omit?'':spec.digits[d])+units[j]);
+      });
+      part=pieces.join(spec.sep);
+    }else{
+      part=cjkBelow10000(value,spec);
+      if(japaneseRoman) part=part.replace(/san-?hyaku/g,'sanbyaku').replace(/roku-?hyaku/g,'roppyaku').replace(/hachi-?hyaku/g,'happyaku').replace(/san-?sen/g,'sanzen').replace(/hachi-?sen/g,'hassen');
+      if(value===1&&power===1&&spec.dropOneBefore.includes('myriad'))part='';
+    }
+    // A scale is attached in script; romanised words use separators.
+    out.push(part+(power?(part?spec.sep:'')+powers[power-1]:''));
+  }
+  return out.join(spec.sep);
+}
+function thai(n:number, roman=false):string{
+  if(!n)return roman?TH_ROMAN[0]:TH_UNITS[0];
+  const names=roman?['','sip','roi','phan','muen','saen']:['','สิบ','ร้อย','พัน','หมื่น','แสน'];
+  const digits=roman?TH_ROMAN:TH_UNITS, sep=roman?'-':'';
+  function block(g:number):string{
+    const out:string[]=[];
+    const str=String(g);
+    [...str].forEach((ch,i)=>{
+      const d=Number(ch), p=str.length-1-i;if(!d)return;
+      if(p===1)out.push(d===1?names[p]:d===2?(roman?'yi-':'ยี่')+names[p]:digits[d]+sep+names[p]);
+      else if(p===0)out.push(d===1&&out.length?(roman?'et':'เอ็ด'):digits[d]);
+      else out.push(digits[d]+sep+names[p]);
+    });
+    return out.join(sep);
+  }
+  const million=roman?'lan':'ล้าน';
+  const top=Math.floor(n/1e6), rest=n%1e6;
+  return top?[thai(top,roman),million,rest?block(rest):''].filter(Boolean).join(sep):block(rest);
+}
+function hindi(n:number):string{
+  if(n<1000)return hiNumber(n);
+  const scales:[number,string][]=[[1e13,'नील'],[1e11,'खरब'],[1e9,'अरब'],[1e7,'करोड़'],[1e5,'लाख'],[1e3,'हज़ार']];
+  const out:string[]=[];
+  for(const [size,label] of scales){const q=Math.floor(n/size);if(q){out.push(hiNumber(q)+' '+label);n%=size;}}
+  if(n)out.push(hiNumber(n));return out.join(' ');
+}
+function vietnamese(n:number):string{
+  if(!n)return 'không';
+  if(n>=1e9){
+    const high=Math.floor(n/1e9),low=n%1e9;
+    return vietnamese(high)+' tỷ'+(low?' '+vietnamese(low):'');
+  }
+  return groups(n,1000,(g,p)=>(p===0 && n>=1000 && g<100?'không trăm '+(g<10?'linh ':''):'')+viBelow1000(g)+(['',' nghìn',' triệu'][p]));
+}
+const cardinal:Record<string,Generator>={
+  en:n=>({word:n===0?'zero':groups(n,1000,(g,p)=>enBelow1000(g)+['',' thousand',' million',' billion',' trillion'][p])}),
+  es:n=>({word:spanish(n)}),
+  fr:n=>({word:western(n,frNumber,frBelow1000,[['million','millions'],['milliard','milliards'],['billion','billions']],'un')}),
+  it:n=>({word:western(n,itNumber,itBelow1000,[['milione','milioni'],['miliardo','miliardi'],['bilione','bilioni']],'un')}),
+  pt:n=>({word:western(n,ptNumber,ptBelow1000,[['milhão','milhões'],['bilhão','bilhões'],['trilhão','trilhões']],'um')}),
+  de:n=>({word:western(n,deNumber,deBelow1000,[['Million','Millionen'],['Milliarde','Milliarden'],['Billion','Billionen']],'eine')}),
+  nl:n=>({word:western(n,nlNumber,nlBelow1000,[['miljoen','miljoen'],['miljard','miljard'],['biljoen','biljoen']],'een')}),
+  sv:n=>({word:western(n,svNumber,g=>svBelow1000(g).replace(/ett$/,'en'),[['miljon','miljoner'],['miljard','miljarder'],['biljon','biljoner']],'en')}),
+  ru:n=>({word:largeWestern(n,ruNumber,(g,p)=>ruBelow1000(g)+' '+inflect(g,[['миллион','миллиона','миллионов'],['миллиард','миллиарда','миллиардов'],['триллион','триллиона','триллионов']][p-2]))}),
+  pl:n=>({word:largeWestern(n,plNumber,(g,p)=>(g===1?'':plBelow1000(g)+' ')+((g===1)?[['milion','miliony','milionów'],['miliard','miliardy','miliardów'],['bilion','biliony','bilionów']][p-2][0]:inflect(g,[['milionów','miliony','milionów'],['miliardów','miliardy','miliardów'],['bilionów','biliony','bilionów']][p-2])))}),
+  tr:n=>({word:western(n,trNumber,trBelow1000,[['milyon','milyon'],['milyar','milyar'],['trilyon','trilyon']],'bir')}),
+  ar:n=>({word:largeWestern(n,arNumber,(g,p)=>arabicScale(g,...([['مليون','مليونان','ملايين'],['مليار','ملياران','مليارات'],['تريليون','تريليونان','تريليونات']][p-2] as [string,string,string])),' و')}),
+  hi:n=>({word:hindi(n)}),
+  vi:n=>({word:vietnamese(n)}),
+  th:n=>({word:thai(n),pronunciation:thai(n,true)}),
+  zh:n=>({word:eastAsian(n,ZH,['万','亿'],true),pronunciation:eastAsian(n,ZH_PINYIN,['wàn','yì'],true)}),
+  ja:n=>({word:eastAsian(n,JA_KANJI,['万','億','兆']),pronunciation:eastAsian(n,JA_ROMAJI,['man','oku','chō'],false,true)}),
+  ko:n=>({word:eastAsian(n,KO,['만','억','조']),pronunciation:eastAsian(n,KO_ROMAN,['man','eok','jo'])}),
 };
-
-/** Largest value the generators are defined for. */
-export const MAX_GENERATED_NUMBER = 999_999_999;
-
-export function supportsInfiniteCounting(language: string): boolean {
-  return language in GENERATORS;
+export const MAX_GENERATED_NUMBER = 999_999_999_999_999;
+/** Mandarin's larger named units vary by context; use the unambiguous 亿 range. */
+export function cardinalLimit(language:string):number|null {
+  return supportsInfiniteCounting(language) ? language==='zh'?999_999_999_999:MAX_GENERATED_NUMBER : null;
+}
+export function supportsInfiniteCounting(language:string):boolean {
+  return Object.hasOwn(cardinal,language);
+}
+/** Accept supported scripts' decimal numeral keyboards, without interpreting
+ * letters, signs, fractions, grouping separators or scientific notation. */
+export function normalizeDecimalDigits(input:string):string|null{
+  const text=input.trim();
+  if(!text)return null;
+  const zeroes=[0x30,0x660,0x6f0,0x966,0xe50,0xff10];
+  let out='';
+  for(const ch of text){
+    const code=ch.codePointAt(0)!;
+    const base=zeroes.find(z=>code>=z&&code<=z+9);
+    if(base===undefined)return null;
+    out+=String(code-base);
+  }
+  return out;
+}
+export function parseCountingNumber(value:number|bigint|string):bigint|null{
+  if(typeof value==='number' && (!Number.isSafeInteger(value)||value<0))return null;
+  if(typeof value==='string'){
+    const digits=normalizeDecimalDigits(value);
+    if(digits===null)return null;
+    value=digits;
+  }
+  try{const n=BigInt(value);return n>=0n?n:null;}catch{return null;}
 }
 
-/**
- * Spoken form of `n` in `language`, or null when the language has no
- * generator or the value is out of range.
- */
-export function generateNumber(n: number, language: string): GeneratedNumber | null {
-  if (!Number.isInteger(n) || n < 0 || n > MAX_GENERATED_NUMBER) return null;
-  const gen = GENERATORS[language];
-  if (!gen) return null;
-  const { word, pronunciation } = gen(n);
-  if (!word) return null;
-  return { word, translation: enNumber(n), pronunciation };
+/** Place-value jumps are exact even beyond the safe integer boundary. */
+export function shiftCountingNumber(value:bigint,step:bigint,direction:-1|1):bigint|null{
+  if(value<0n||step<=0n)return null;
+  const next=value+step*BigInt(direction);
+  return next>=0n?next:null;
+}
+export function generateNumber(value:number|bigint|string, language:string):GeneratedNumber|null{
+  const n=parseCountingNumber(value),limit=cardinalLimit(language);
+  if(n===null||limit===null)return null;
+  const gen=cardinal[language];
+  if(n<=BigInt(limit)){
+    return {...gen(Number(n)),translation:cardinal.en(Number(n)).word,reading:'cardinal',decimal:n.toString()};
+  }
+  // Exact, arbitrary precision digit reading; never wrap or silently substitute.
+  const digits=[...n.toString()].map(Number);
+  const words=digits.map(d=>gen(d));
+  return {word:words.map(w=>w.word).join(' '),translation:digits.map(d=>EN_UNITS[d]).join(' '),
+    pronunciation:words.every(w=>w.pronunciation)?words.map(w=>w.pronunciation).join(' '):undefined,reading:'digits',decimal:n.toString()};
+}
+export const COUNT_START_KEY='lok-lingu-count-start';
+export function getCountingStart():bigint{
+  try{return parseCountingNumber(localStorage.getItem(COUNT_START_KEY)??'1')??1n;}catch{return 1n;}
+}
+
+/** Speech recognizers often return digits rather than words. Accept an exact,
+ * complete integer transcription only, never partial text or typed answers. */
+export function matchesSpokenNumber(transcript:string,decimal:string|undefined,language='en'):boolean{
+  if(decimal===undefined)return false;
+  const input=transcript.trim();
+  if(normalizeDecimalDigits(input)!==null)return parseCountingNumber(input)?.toString()===decimal;
+  const target=parseCountingNumber(decimal);
+  if(target===null)return false;
+  try{
+    const format=new Intl.NumberFormat(language,{maximumFractionDigits:0});
+    // Accept exactly the platform's localized integer, with standard spaces
+    // normalized; never strip a possible decimal separator indiscriminately.
+    const normalized=(v:string)=>v.replace(/[\u00a0\u202f]/g,' ');
+    return normalized(input)===normalized(format.format(target)) ||
+      input===new Intl.NumberFormat(language,{useGrouping:false,maximumFractionDigits:0}).format(target);
+  }catch{return false;}
 }

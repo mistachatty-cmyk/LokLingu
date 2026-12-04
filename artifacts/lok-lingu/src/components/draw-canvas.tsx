@@ -7,6 +7,7 @@ export interface DrawCanvasHandle {
    *  can't help the recogniser. */
   snapshotStrokes(): string;
   clear(): void;
+  undo(): boolean;
   fadeOut(duration?: number): void;
   getStrokes(): number;
   getContext(): CanvasRenderingContext2D | null;
@@ -20,6 +21,8 @@ interface DrawCanvasProps {
   ghostText?: string;
   ghostColor?: string;
   ghostOpacity?: number;
+  guided?: boolean;
+  disabled?: boolean;
 }
 
 /*
@@ -58,7 +61,7 @@ function resolveCssValue(value: string): string {
 
 export const DrawCanvas = forwardRef<DrawCanvasHandle, DrawCanvasProps>(
   function DrawCanvas(
-    { color = 'hsl(var(--primary))', penWidth = 12, bg = 'transparent', ghostText, ghostColor = 'hsl(var(--foreground))', ghostOpacity = 0.08 },
+    { color = 'hsl(var(--primary))', penWidth = 12, bg = 'transparent', ghostText, ghostColor = 'hsl(var(--foreground))', ghostOpacity = 0.08, guided = false, disabled = false },
     ref,
   ) {
     const cRef = useRef<HTMLCanvasElement>(null);
@@ -66,6 +69,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, DrawCanvasProps>(
     const last = useRef<[number, number] | null>(null);
     const strokeCount = useRef(0);
     const allPoints = useRef<[number, number][]>([]);
+    const history = useRef<{ image: ImageData; pointCount: number }[]>([]);
     const fadeAnimRef = useRef<number | null>(null);
 
     const getCtx = useCallback(() => {
@@ -86,7 +90,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, DrawCanvasProps>(
      */
     const drawGhost = useCallback(
       (ctx: CanvasRenderingContext2D) => {
-        if (!ghostText) return;
+        if (!ghostText || guided) return;
         const family =
           getComputedStyle(document.documentElement)
             .getPropertyValue('--word-font')
@@ -100,17 +104,21 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, DrawCanvasProps>(
         ctx.fillText(ghostText, W / 2, H / 2);
         ctx.restore();
       },
-      [ghostText, ghostColor, ghostOpacity],
+      [ghostText, ghostColor, ghostOpacity, guided],
     );
 
     useEffect(() => {
+      if (guided) return;
       const canvas = cRef.current;
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
       ctx.clearRect(0, 0, W, H);
       drawGhost(ctx);
-    }, [drawGhost]);
+      strokeCount.current = 0;
+      allPoints.current = [];
+      history.current = [];
+    }, [drawGhost, guided]);
 
     useImperativeHandle(ref, () => ({
       snapshot() {
@@ -177,9 +185,21 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, DrawCanvasProps>(
       clear() {
         const ctx = getCtx();
         if (!ctx) return;
+        if (fadeAnimRef.current) { cancelAnimationFrame(fadeAnimRef.current); fadeAnimRef.current = null; }
         ctx.clearRect(0, 0, W, H);
+        drawGhost(ctx);
         strokeCount.current = 0;
         allPoints.current = [];
+        history.current = [];
+      },
+      undo() {
+        const ctx = getCtx();
+        const previous = history.current.pop();
+        if (!ctx || !previous) return false;
+        ctx.putImageData(previous.image, 0, 0);
+        allPoints.current.length = previous.pointCount;
+        strokeCount.current = Math.max(0, strokeCount.current - 1);
+        return true;
       },
       fadeOut(duration = 900) {
         const canvas = cRef.current;
@@ -217,6 +237,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, DrawCanvasProps>(
             drawGhost(ctx);
             strokeCount.current = 0;
             allPoints.current = [];
+            history.current = [];
             fadeAnimRef.current = null;
           }
         };
@@ -249,18 +270,30 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, DrawCanvasProps>(
         e.preventDefault();
         const canvas = cRef.current;
         if (!canvas) return;
+        if (drawing.current || disabled) return;
+        const ctx = getCtx();
+        if (!ctx) return;
+        if (guided) {
+          history.current.push({ image: ctx.getImageData(0, 0, W, H), pointCount: allPoints.current.length });
+          if (history.current.length > 24) history.current.shift();
+        }
         canvas.setPointerCapture(e.pointerId);
         drawing.current = true;
         last.current = pos(e);
         allPoints.current.push(last.current);
         strokeCount.current++;
+        // A dot is a real stroke (punctuation, accents, Arabic marks).
+        ctx.fillStyle = resolveCssValue(color);
+        ctx.beginPath();
+        ctx.arc(last.current[0], last.current[1], penWidth / 2, 0, Math.PI * 2);
+        ctx.fill();
       },
-      [pos],
+      [pos, getCtx, guided, color, penWidth, disabled],
     );
 
     const handlePointerMove = useCallback(
       (e: React.PointerEvent<HTMLCanvasElement>) => {
-        if (!drawing.current) return;
+        if (!drawing.current || disabled) return;
         const ctx = getCtx();
         if (!ctx) return;
         const p = pos(e);
@@ -275,7 +308,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, DrawCanvasProps>(
         last.current = p;
         allPoints.current.push(p);
       },
-      [getCtx, color, penWidth, pos],
+      [getCtx, color, penWidth, pos, disabled],
     );
 
     const handlePointerUp = useCallback(() => {
@@ -284,6 +317,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, DrawCanvasProps>(
     }, []);
 
     return (
+      <div className="relative h-full w-full">
       <canvas
         ref={cRef}
         width={W}
@@ -318,10 +352,16 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, DrawCanvasProps>(
           width: '100%',
           height: '100%',
           background: resolveCssValue(bg),
+          backgroundImage: guided
+            ? 'linear-gradient(to right, hsl(var(--foreground) / .08) 1px, transparent 1px), linear-gradient(to bottom, hsl(var(--foreground) / .08) 1px, transparent 1px)'
+            : undefined,
+          backgroundSize: guided ? '25% 25%' : undefined,
           touchAction: 'none',
           cursor: 'crosshair',
         }}
       />
+      {guided && ghostText && <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center px-4 text-center font-bold text-foreground/15 break-all" style={{fontFamily:'var(--word-font, sans-serif)',fontSize:'clamp(1.35rem, 5vw, 2.6rem)'}}>{ghostText}</div>}
+      </div>
     );
   },
 );

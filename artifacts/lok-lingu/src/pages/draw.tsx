@@ -1,7 +1,10 @@
+import { StudioGoalMeter } from '@/components/studio-goal';
+import { generateNumber, supportsInfiniteCounting, getCountingStart, matchesSpokenNumber, type GeneratedNumber } from '@/lib/number-words';
+import { getExperience } from '@/lib/experience';
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useLocation } from 'wouter';
-import { useGetWords, useSubmitScore } from '@workspace/api-client-react';
+import { useGetWords } from '@workspace/api-client-react';
 import { recognizeDrawingLocal, primeRecognizer } from '@/lib/draw-recognition-local';
 import { useUser } from '../hooks/use-user';
 import { useToast } from '../hooks/use-toast';
@@ -36,8 +39,8 @@ import { EventDirector } from '@/components/event-director';
 import { useAnswerGate } from '@/hooks/use-answer-gate';
 import type { WordPresentation } from '@/lib/word-effects';
 import { resolveWordSet, CUSTOM_SET_KEY, CUSTOM_ORDER_KEY } from '@/lib/wordsets';
-import { FALLBACK_WORDS, saveLocalScore } from '@/lib/offline-data';
-import { speakWord, matchWord } from '@/lib/speech-utils';
+import { getVocabularyReadingHint, FALLBACK_WORDS, mergeWordLists, saveLocalScore } from '@/lib/offline-data';
+import { speakWord, matchWord, matchTypedAnswer } from '@/lib/speech-utils';
 import { useSpeechEngine } from '@/hooks/use-speech-engine';
 import {
   recordAttempt,
@@ -67,6 +70,12 @@ const TRACE_GUIDE_KEY = 'lok-lingu-draw-trace-guide';
 
 export default function Draw() {
   const [, setLocation] = useLocation();
+  const [studio] = useState(() => getExperience('draw') === 'enhanced');
+  const [penWidth, setPenWidth] = useState(12);
+  const [studioNote, setStudioNote] = useState('Trace or write freely. Check when ready.');
+  const checkingRef = useRef(false);
+  const mountedRef = useRef(true);
+  useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
   const { userId } = useUser();
   const { toast } = useToast();
 
@@ -122,17 +131,8 @@ export default function Draw() {
     if (customSet) {
       return customSet.entries.map((e) => ({ word: e.word, translation: e.translation, pronunciation: e.pronunciation }));
     }
-    const fromApi = Array.isArray(apiWords) && apiWords.length > 0 ? apiWords : null;
-    return fromApi ?? FALLBACK_WORDS[language]?.[category] ?? FALLBACK_WORDS['es']['numbers'];
+    return mergeWordLists(FALLBACK_WORDS[language]?.[category] ?? [], apiWords);
   }, [customSet, apiWords, language, category]);
-
-  const submitScore = useSubmitScore({
-    mutation: {
-      onError: () => {
-        // Silently handled by local score saving
-      },
-    },
-  });
 
   // Pre-warm the Tesseract worker as soon as the page mounts so the first
   // recognition call doesn't have to wait for WASM + language pack loading.
@@ -140,6 +140,9 @@ export default function Draw() {
 
   // ── game state ─────────────────────────────────────────────────────────────
   const [wordIndex, setWordIndex] = useState(0);
+  const [countStart] = useState(getCountingStart);
+  const infinite = !customSet && category === "numbers" && supportsInfiniteCounting(language);
+  const countingValue = countStart + BigInt(wordIndex);
   const [count, setCount] = useState(0);
   const [lives, setLives] = useState(3);
   const [gameOver, setGameOver] = useState(false);
@@ -208,7 +211,7 @@ export default function Draw() {
   // On by default (see hooks/use-settings.ts). Previously this setting was
   // declared but nothing read it, so draw mode's three lives were always
   // on with no way to turn them off.
-  const { heartsMode } = useSettings();
+  const { heartsMode, matchTolerance } = useSettings();
   /* The equipped kit, read once per mount and resolved through
      effectiveCompanionKit() — see game.tsx's matching comment. Every perk
      is a field on it; no equip-id checks remain. */
@@ -255,7 +258,7 @@ export default function Draw() {
   // Bounded the way game.tsx does — pickNextIndex's result is not clamped to
   // the list length, so a raw lookup could fall off the end and hand back
   // undefined, which this file then dereferences unguarded.
-  const currentWord = words?.length ? words[wordIndex % words.length] : undefined;
+  const currentWord = useMemo<{word:string;translation:string;pronunciation?:string;decimal?:string;reading?:GeneratedNumber["reading"]} | undefined>(() => infinite ? generateNumber(countingValue, language) ?? undefined : words?.length ? words[wordIndex % words.length] : undefined, [infinite, countingValue, language, words, wordIndex]);
   const currentWordRef = useRef(currentWord);
   /* Review scheduling: what was attempted this run, and the last few
      indices served so the scheduler doesn't repeat the word on screen. */
@@ -292,7 +295,9 @@ export default function Draw() {
 
   // ── success / failure handlers ─────────────────────────────────────────────
   const handleSuccess = useCallback(() => {
-    if (status !== 'idle' || gameOver) return;
+    if (statusRef.current !== 'idle' || gameOverRef.current) return;
+    statusRef.current = 'success';
+    if (studio) setStudioNote('Recognized! Great work.');
     setStatus('success');
     setFeedback('hit');
     setAwaitingVoice(false);
@@ -384,7 +389,9 @@ export default function Draw() {
       // A LokSet's order choice overrides the category-based default — see
       // the matching logic and comment in game.tsx's advanceWord.
       const sequential = customSetId ? customOrderMode === 'sequential' : !shouldSchedule(category);
-      if (!sequential && words.length > 1) {
+      if (infinite) {
+        setWordIndex(prev => prev + 1);
+      } else if (!sequential && words.length > 1) {
         const next = pickNextIndex(
           language,
           words.map((w: any) => w.word ?? String(w)),
@@ -399,10 +406,11 @@ export default function Draw() {
       setStatus('idle');
       setFeedback('idle');
     }, 1000);
-  }, [status, gameOver, words, celebration, language, category]);
+  }, [status, gameOver, words, celebration, language, category, studio, infinite, customSetId, customOrderMode]);
 
   const handleFailure = useCallback(() => {
-    if (status !== 'idle' || gameOver) return;
+    if (statusRef.current !== 'idle' || gameOverRef.current) return;
+    statusRef.current = 'error';
     // Crane's shield absorbs this miss outright: no heart lost, fold
     // progress and Wolf's streak tracking both left alone.
     const shielded = craneShieldActiveRef.current;
@@ -475,15 +483,12 @@ export default function Draw() {
         }
         setGameOver(true);
         saveLocalScore({ userId: userId || 1, language, category, count });
-        if (userId) {
-          submitScore.mutate({ data: { userId, language, category, count } });
-        }
       } else {
         canvasRef.current?.clear();
         setStatus('idle');
       }
     }, 600);
-  }, [status, gameOver, lives, heartsMode, userId, language, category, count, submitScore]);
+  }, [status, gameOver, lives, heartsMode, userId, language, category, count]);
 
   const handleClear = useCallback(() => {
     canvasRef.current?.clear();
@@ -492,14 +497,15 @@ export default function Draw() {
   // ── Done handler ───────────────────────────────────────────────────────────
   const handleDone = useCallback(async () => {
     const canvas = canvasRef.current;
-    if (!canvas || status !== 'idle' || gameOver || isRecognizing) return;
+    if (!canvas || status !== 'idle' || gameOver || isRecognizing || checkingRef.current) return;
     // A blocking event's gesture surface sits over the canvas, so strokes
     // pause with it — but submitting is guarded here too, because the
     // player can still reach Done through the HUD the surface leaves live.
     if (gateRef.current.isBlocked()) return;
 
     if (canvas.getStrokes() < 1) {
-      handleFailure();
+      if (studio) setStudioNote('Add at least one stroke before checking.');
+      else handleFailure();
       return;
     }
 
@@ -516,24 +522,37 @@ export default function Draw() {
     const word = currentWordRef.current?.word;
     if (!word) return;
 
+    checkingRef.current = true;
     setIsRecognizing(true);
     try {
       const verdict = await recognizeDrawingLocal(imageDataUrl, word, language);
-      if (verdict === 'ACCEPT' || verdict === 'CLOSE') {
+      if (!mountedRef.current || currentWordRef.current?.word !== word || statusRef.current !== 'idle') return;
+      if (verdict === 'ACCEPT') {
         handleSuccess();
+      } else if (studio || verdict === 'CLOSE') {
+        if (!studio) toast({title:'Almost there',description:'Try a clearer drawing. No heart lost.'});
+        setStudioNote(verdict === 'CLOSE' ? 'Almost there! Add clarity or retry the last stroke.' : 'Could not recognize that yet. Try larger, clearer strokes.');
+        recordAttempt(language, word, false);
+        sessionLogRef.current.push({ word, correct: false });
+        setFeedback('miss');
+        setTimeout(() => setFeedback('idle'), 500);
       } else {
         handleFailure();
       }
     } catch {
-      setIsRecognizing(false);
+      if (!mountedRef.current) return;
+      if (studio) setStudioNote('Recognition unavailable. Your ink is safe; retry or use voice confirmation.');
       toast({
         title: 'Recognition unavailable',
         description: "Couldn't read your drawing — try again.",
       });
+    } finally {
+      checkingRef.current = false;
+      if (mountedRef.current) setIsRecognizing(false);
     }
   }, [
     status, gameOver, isRecognizing, voiceConfirmEnabled,
-    handleFailure, handleSuccess, language, toast,
+    handleFailure, handleSuccess, language, toast, studio,
   ]);
 
   // True while speakWord() is playing back. Without this, tapping "Listen"
@@ -550,11 +569,11 @@ export default function Draw() {
     lang: language,
     expected: currentWord ? [currentWord.word] : [],
     onResult: useCallback(
-      (spoken: string, isFinal: boolean) => {
+      (spoken: string, isFinal: boolean, alternatives?: string[]) => {
         if (!isFinal) return;
         if (speechMutedRef.current) return;
         if (!voiceConfirmRef.current) return; // voice answering off — ignore
-        if (statusRef.current !== 'idle' || gameOverRef.current) return;
+        if (statusRef.current !== 'idle' || gameOverRef.current || checkingRef.current) return;
         if (gateRef.current.isBlocked()) return;
         const target = currentWordRef.current?.word;
         if (!target) return;
@@ -562,7 +581,7 @@ export default function Draw() {
         // step after drawing — previously you had to draw something before
         // speech counted at all, which made "answer by voice" impossible.
         const pronunciation = currentWordRef.current?.pronunciation as string | undefined;
-        if (matchWord(spoken, target, pronunciation ? [pronunciation] : [])) {
+        if ([spoken, ...(alternatives ?? [])].some(value => (matchWord(value, target, pronunciation ? [pronunciation] : [], matchTolerance) || matchesSpokenNumber(value, currentWordRef.current?.decimal, language)))) {
           handleSuccess();
         } else {
           // A wrong *spoken* answer shouldn't cost a life the way a wrong
@@ -572,7 +591,7 @@ export default function Draw() {
           setTimeout(() => setFeedback('idle'), 500);
         }
       },
-      [handleSuccess, handleFailure],
+      [handleSuccess, handleFailure, matchTolerance],
     ),
   });
 
@@ -589,7 +608,7 @@ export default function Draw() {
   const [showTypedConfirm, setShowTypedConfirm] = useState(false);
   const [typedConfirm, setTypedConfirm] = useState('');
   const micLikelyBlockedDraw =
-    voiceConfirmEnabled && (emptySessions >= 3 || lastError === 'not-allowed' || lastError === 'network');
+    voiceConfirmEnabled && (emptySessions >= 3 || lastError === 'not-allowed' || lastError === 'network' || lastError === 'engine-unavailable');
 
   useEffect(() => {
     if (micLikelyBlockedDraw) setShowTypedConfirm(true);
@@ -600,12 +619,12 @@ export default function Draw() {
   const submitTypedConfirm = useCallback(() => {
     const value = typedConfirm.trim();
     if (!value) return;
-    if (statusRef.current !== 'idle' || gameOverRef.current) return;
+    if (statusRef.current !== 'idle' || gameOverRef.current || checkingRef.current) return;
     if (gateRef.current.isBlocked()) return;
     const target = currentWordRef.current?.word;
     if (!target) return;
     const pronunciation = currentWordRef.current?.pronunciation as string | undefined;
-    if (matchWord(value, target, pronunciation ? [pronunciation] : [])) {
+    if (matchTypedAnswer(value, target)) {
       handleSuccess();
     } else {
       handleFailure();
@@ -642,10 +661,12 @@ export default function Draw() {
   // Plays a word and mutes voice-confirm matching for the real duration of
   // playback — speakWord's promise already accounts for actual playback
   // length, so this is not a guessed timer.
+  const playbackId = useRef(0);
   const speakMuted = useCallback((word: string) => {
+    const id = ++playbackId.current;
     speechMutedRef.current = true;
     speakWord(word, language).finally(() => {
-      speechMutedRef.current = false;
+      if (id === playbackId.current) speechMutedRef.current = false;
     });
   }, [language]);
 
@@ -876,11 +897,11 @@ export default function Draw() {
                   reactions are identical by construction. Always rendered —
                   never behind a condition. Only the ceiling is pulled in,
                   because here the word shares the screen with a canvas. */}
-              <div className="shrink-0 text-center">
+              <div className={`shrink-0 text-center ${currentWord.word.length > 80 ? "max-h-[30vh] overflow-y-auto" : ""}`}>
                 <GameWord
                   word={currentWord.word}
-                  translation={currentWord.translation}
-                  pronunciation={(currentWord as any).pronunciation}
+                  translation={infinite ? `${countingValue.toString()} · ${currentWord.reading === "digits" ? "Digit reading" : currentWord.translation}` : currentWord.translation}
+                  pronunciation={currentWord.pronunciation ?? (getVocabularyReadingHint(language,currentWord.word) ? 'Reading guide: '+getVocabularyReadingHint(language,currentWord.word) : undefined)}
                   feedback={feedback}
                   animKey={wordIndex}
                   scale={0.65}
@@ -950,6 +971,9 @@ export default function Draw() {
                     bg="hsl(var(--card))"
                     ghostText={showGhost ? currentWord.word : undefined}
                     ghostOpacity={0.14}
+                    disabled={isRecognizing || status !== 'idle'}
+                    guided={studio}
+                    penWidth={studio ? penWidth : 12}
                   />
                   {isRecognizing && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/60 backdrop-blur-sm pointer-events-none gap-2">
@@ -1006,6 +1030,7 @@ export default function Draw() {
                 <Button
                   variant="outline"
                   onClick={handleClear}
+                  disabled={isRecognizing || status !== 'idle'}
                   className="gap-2 flex-1 max-w-[8rem]"
                 >
                   <Eraser className="w-4 h-4" /> Clear
@@ -1026,6 +1051,19 @@ export default function Draw() {
                 </Button>
               </div>
 
+              {studio && (
+                <div className="shrink-0 rounded-lg border border-primary/25 bg-card/70 p-2 space-y-2">
+                  <p role="status" className="text-[11px] text-muted-foreground"><span className="font-bold text-primary">Draw Studio · </span>{studioNote}</p>
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" disabled={isRecognizing || status !== 'idle'} onClick={() => {
+                      if (canvasRef.current?.undo()) setStudioNote('Last stroke removed. Keep going!');
+                      else setStudioNote('Nothing left to undo.');
+                    }}>Undo stroke</Button>
+                    <label className="flex flex-1 min-w-0 items-center gap-2 text-xs">Ink <input aria-label="Ink thickness" className="min-w-0 w-full accent-primary" type="range" min={4} max={24} value={penWidth} onChange={(e) => setPenWidth(Number(e.target.value))}/></label>
+                  </div>
+                  <StudioGoalMeter mode="draw" correct={count}/>
+                </div>
+              )}
               {/* Secondary controls — safe to wrap or be scrolled past. */}
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Button
@@ -1234,7 +1272,7 @@ export default function Draw() {
               })()}
               {!userId && (
                 <p className="text-sm text-muted-foreground text-center">
-                  <span className="font-semibold text-foreground">Sign in</span> to save your score to the leaderboard.
+                  Guest progress stays on this device. Add an optional alias on Home.
                 </p>
               )}
               <div className="space-y-3">

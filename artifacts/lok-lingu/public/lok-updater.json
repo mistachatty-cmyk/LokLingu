@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "appId": "loklingu",
+  "appName": "LokLingu",
+  "revision": 11,
+  "buildId": "learning-expansion-2026-12-04",
+  "releases": [
+    {
+      "id": "learning-expansion-2026-12-04",
+      "date": "2026-12-04",
+      "status": "candidate",
+      "title": "The language arcade expands",
+      "summary": "Prepared for the next approved release; not yet confirmed live.",
+      "items": [
+        {
+          "kind": "content",
+          "text": "25,342 active deduplicated vocabulary category entries across 17 languages and 24 categories, with deeper everyday actions, descriptions, food, school, home, time, travel, work, produce, technology, nature and wildlife."
+        },
+        {
+          "kind": "feature",
+          "text": "Number Lab with endless digit counting, language-specific cardinal ranges and voice and drawing practice."
+        },
+        {
+          "kind": "feature",
+          "text": "Classic and Studio experiences for Voice and Draw, keeping the familiar versions available."
+        },
+        {
+          "kind": "feature",
+          "text": "Conversational adventures, pixel worlds and reactive learning modes."
+        },
+        {
+          "kind": "system",
+          "text": "Lok Updater: update history, unread notes, build awareness and offline-safe release notes."
+        },
+        {
+          "kind": "feature",
+          "text": "Study Desk: topic progress, review recommendations and saved Voice and Draw routines."
+        },
+        {
+          "kind": "feature",
+          "text": "Number Dictation: exact listening drills from one to 100 digits, with explicit device voice readiness."
+        },
+        {
+          "kind": "feature",
+          "text": "Phrasebook: 48 contextual phrases per language, across eight situations, connected to vocabulary review."
+        },
+        {
+          "kind": "feature",
+          "text": "Decimal Lab: signed exact decimal readouts and written conversion challenges with trailing zeros preserved."
+        },
+        {
+          "kind": "feature",
+          "text": "Everyday Numbers: first-to-tenth ordinal practice, seven curated clock-time expressions and three example currency amounts in each of 17 languages, with visual clock faces and exact native-digit answers."
+        },
+        {
+          "kind": "system",
+          "text": "Faster startup: home and standalone number practice load compact language and word-count metadata rather than initializing the entire vocabulary catalog."
+        },
+        {
+          "kind": "feature",
+          "text": "Daily Deck: focused 5, 10 or 20-word sessions, due-first review or fresh vocabulary selection, written recall with unscored reveal, and a retry deck for missed words."
+        },
+        {
+          "kind": "content",
+          "text": "252 new draft reading guides for 36 everyday actions across Japanese, Korean, Chinese, Russian, Arabic, Hindi and Thai; guidance is display-only, not a change to native-script scoring."
+        },
+        {
+          "kind": "feature",
+          "text": "Conversation Missions: eight guided pixel-scene journeys with 24 response challenges per language, first-try feedback and an independent mission passport. Includes new hotel, office and clothing-shop pixel backdrops."
+        },
+        {
+          "kind": "feature",
+          "text": "LokLibrary: exact-match-first search, starred/new/practiced filters, accessible selection state and clear empty-filter recovery."
+        },
+        {
+          "kind": "fix",
+          "text": "Library notes are read as one snapshot rather than repeatedly parsing storage for each rendered word; pagination stays valid when results shrink."
+        },
+        {
+          "kind": "feature",
+          "text": "Connections & privacy: clear GSix service capability status, device-specific optional guest playtime, local saves and secure-account readiness."
+        },
+        {
+          "kind": "fix",
+          "text": "Local aliases and saved learning history no longer depend on unauthenticated API calls. Personal rankings and guest stats remain available without sign-in."
+        },
+        {
+          "kind": "system",
+          "text": "Legacy account, score, cloud and paid recognition API routes are held until verified ownership and server-side protections are implemented."
+        },
+        {
+          "kind": "feature",
+          "text": "Offline learning shell: versioned app screens and vocabulary, explicit update activation, and transparent device readiness."
+        },
+        {
+          "kind": "feature",
+          "text": "Voice and Draw Studio practice targets and named Study Desk workspaces with Classic/Studio selection, language, topic and translation preferences."
+        },
+        {
+          "kind": "content",
+          "text": "72 original draft native-language NPC lines in Spanish, French and Japanese across all eight Conversation Missions; optional English meaning and speech playback."
+        }
+      ]
+    }
+  ]
+}

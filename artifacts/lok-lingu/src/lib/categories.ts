@@ -6,7 +6,7 @@ export interface Category {
 }
 
 export const CATEGORIES: Category[] = [
-  { id: 'numbers',     label: 'Numbers',          emoji: '🔢', description: 'Count from 1 to 20' },
+  { id: 'numbers',     label: 'Numbers',          emoji: '🔢', description: 'Unlimited counting with language-specific cardinal ranges' },
   { id: 'colors',      label: 'Colors',            emoji: '🎨', description: 'Basic colors' },
   { id: 'greetings',   label: 'Greetings',         emoji: '👋', description: 'Common greetings and phrases' },
   { id: 'animals',     label: 'Animals',           emoji: '🐾', description: 'Common animals' },
@@ -25,6 +25,10 @@ export const CATEGORIES: Category[] = [
   { id: 'drinks',      label: 'Drinks',            emoji: '🥤', description: 'Beverages' },
   { id: 'vegetables',  label: 'Fruits & Veggies',  emoji: '🥦', description: 'Fruits and vegetables' },
   { id: 'travel',      label: 'Travel',            emoji: '✈️', description: 'Travel and transportation' },
+  { id: 'verbs', label: 'Actions', emoji: '🏃', description: 'Common everyday verbs' },
+  { id: 'adjectives', label: 'Descriptions', emoji: '✨', description: 'Common descriptive words' },
+  { id: 'countries', label: 'Countries', emoji: '🌍', description: 'Names of countries around the world' },
+  { id: 'languages', label: 'Languages', emoji: '🗣️', description: 'Names of world languages' },
   { id: 'technology',  label: 'Technology',        emoji: '💻', description: 'Tech and gadgets' },
 ];
 

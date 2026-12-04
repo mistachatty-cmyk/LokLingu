@@ -118,7 +118,7 @@ export const LEVEL_PERKS: LevelPerk[] = [
 
 /* ------------------------- live readers ------------------------- */
 
-import { getLifetimeWords } from './offline-data';
+import { getLifetimeWords } from './local-progress';
 
 /** Total lifetime words across every language. */
 export function currentWords(): number {

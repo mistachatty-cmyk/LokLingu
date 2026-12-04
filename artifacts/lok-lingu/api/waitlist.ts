@@ -60,7 +60,7 @@ async function sendNotifyEmail(email: string, phone: string | null): Promise<boo
     }),
   });
   if (!res.ok) {
-    console.error('waitlist: resend failed', res.status, await res.text().catch(() => ''));
+    console.error('waitlist: resend failed', res.status);
     return false;
   }
   return true;
@@ -104,7 +104,7 @@ async function appendToSheet(email: string, phone: string | null): Promise<boole
     }),
   });
   if (!tokenRes.ok) {
-    console.error('waitlist: google token exchange failed', tokenRes.status, await tokenRes.text().catch(() => ''));
+    console.error('waitlist: google token exchange failed', tokenRes.status);
     return false;
   }
   const { access_token: accessToken } = (await tokenRes.json()) as { access_token?: string };
@@ -119,7 +119,7 @@ async function appendToSheet(email: string, phone: string | null): Promise<boole
     },
   );
   if (!appendRes.ok) {
-    console.error('waitlist: sheet append failed', appendRes.status, await appendRes.text().catch(() => ''));
+    console.error('waitlist: sheet append failed', appendRes.status);
     return false;
   }
   return true;
@@ -132,15 +132,21 @@ export default async function handler(req: { method?: string; body?: unknown }, 
     return res.status(405).json({ error: 'method_not_allowed' });
   }
 
-  const body = (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body) as WaitlistBody;
+  let parsed:unknown;
+  try {
+    if(typeof req.body==='string'&&req.body.length>4096)return res.status(413).json({error:'body_too_large'});
+    parsed=typeof req.body==='string'?JSON.parse(req.body||'{}'):req.body;
+  }catch{return res.status(400).json({error:'invalid_body'});}
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return res.status(400).json({error:'invalid_body'});
+  const body=parsed as WaitlistBody;
   const email = typeof body.email === 'string' ? body.email.trim() : '';
   const phoneRaw = typeof body.phone === 'string' ? body.phone.trim() : '';
 
-  if (!email || !EMAIL_RE.test(email)) {
+  if (!email || email.length>254 || !EMAIL_RE.test(email)) {
     return res.status(400).json({ error: 'invalid_email' });
   }
   const phoneDigits = phoneRaw.match(PHONE_DIGITS_RE)?.length ?? 0;
-  if (phoneRaw && phoneDigits < 7) {
+  if (phoneRaw && (phoneRaw.length>40||phoneDigits < 7||phoneDigits>15)) {
     return res.status(400).json({ error: 'invalid_phone' });
   }
   const phone = phoneRaw || null;
@@ -153,10 +159,12 @@ export default async function handler(req: { method?: string; body?: unknown }, 
     return res.status(503).json({ error: 'not_configured' });
   }
 
-  const [emailOk, sheetOk] = await Promise.all([
+  const [emailResult,sheetResult]=await Promise.allSettled([
     emailConfigured ? sendNotifyEmail(email, phone) : Promise.resolve(false),
     sheetConfigured ? appendToSheet(email, phone) : Promise.resolve(false),
   ]);
+  const emailOk=emailResult.status==='fulfilled'&&emailResult.value;
+  const sheetOk=sheetResult.status==='fulfilled'&&sheetResult.value;
 
   if (!emailOk && !sheetOk) {
     return res.status(502).json({ error: 'delivery_failed' });

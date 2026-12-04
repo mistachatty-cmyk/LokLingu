@@ -7,14 +7,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
-import { FALLBACK_WORDS, FALLBACK_LANGUAGES, type WordEntry } from '@/lib/offline-data';
-import { getWordNote, saveWordNote, getAllStudySets, createStudySet, addEntryToSet, type StudySet } from '@/lib/journal';
+import { getVocabularyReadingHint, FALLBACK_WORDS, FALLBACK_LANGUAGES, type WordEntry } from '@/lib/offline-data';
+import { getAllNotes, getWordNote, saveWordNote, getAllStudySets, createStudySet, addEntryToSet, type StudySet } from '@/lib/journal';
 import { boxOf } from '@/lib/review';
+import { buildVocabularySearchIndex, foldVocabularySearch, vocabularySearchRank, matchesLibraryProgress, type LibraryProgressFilter } from '@/lib/vocabulary-search';
 import { speakWord } from '@/lib/speech-utils';
 
 interface LibraryEntry extends WordEntry {
   lang: string;
   category: string;
+  readingHint?: string;
+  searchIndex: string[];
 }
 
 /** Every word in every language/category, flattened once. */
@@ -22,7 +25,10 @@ function buildIndex(): LibraryEntry[] {
   const all: LibraryEntry[] = [];
   for (const [lang, categories] of Object.entries(FALLBACK_WORDS)) {
     for (const [category, words] of Object.entries(categories)) {
-      for (const w of words) all.push({ ...w, lang, category });
+      for (const w of words) {
+        const readingHint=getVocabularyReadingHint(lang,w.word);
+        all.push({...w,lang,category,readingHint,searchIndex:buildVocabularySearchIndex({...w,readingHint})});
+      }
     }
   }
   return all;
@@ -45,13 +51,18 @@ const MASTERY_STYLE: Record<number, string> = {
 export default function LibraryPage() {
   const [, setLocation] = useLocation();
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
+  const PAGE_SIZE = 60;
   const [lang, setLang] = useState<string>('all');
   const [category, setCategory] = useState<string>('all');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [addOpen, setAddOpen] = useState(false);
   const [sets, setSets] = useState<StudySet[]>(() => getAllStudySets());
   const [newSetName, setNewSetName] = useState('');
-  const [, forceRerender] = useState(0);
+  const [noteRevision, refreshNotes] = useState(0);
+  const [progress, setProgress] = useState<LibraryProgressFilter>('all');
+  // Parse saved notes only once per change, not once per matching word.
+  const notes = useMemo(() => new Map(getAllNotes().filter(n=>n && typeof n.lang==='string' && typeof n.word==='string').map(n=>[JSON.stringify([n.lang,n.word]),n])), [noteRevision]);
 
   const categories = useMemo(() => {
     const c = new Set<string>();
@@ -65,17 +76,25 @@ export default function LibraryPage() {
    * with the Spanish filter on find "rojo". No language filter searches
    * translations and spellings across all 17 at once.
    */
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return LIBRARY_INDEX.filter((e) => {
-      if (lang !== 'all' && e.lang !== lang) return false;
-      if (category !== 'all' && e.category !== category) return false;
-      if (!q) return true;
-      return e.word.toLowerCase().includes(q) || e.translation.toLowerCase().includes(q);
-    }).slice(0, 300); // a hard cap keeps an unfiltered "all languages" search snappy
-  }, [query, lang, category]);
+  const matches = useMemo(() => {
+    const q = foldVocabularySearch(query);
+    const ranked: {entry:LibraryEntry; rank:number}[] = [];
+    for (const e of LIBRARY_INDEX) {
+      if (lang !== 'all' && e.lang !== lang) continue;
+      if (category !== 'all' && e.category !== category) continue;
+      if (progress !== 'all' && !matchesLibraryProgress(notes.get(JSON.stringify([e.lang,e.word])),progress)) continue;
+      const rank=vocabularySearchRank(e.searchIndex,q);
+      if (Number.isFinite(rank)) ranked.push({entry:e,rank});
+    }
+    if (q) ranked.sort((a,b)=>a.rank-b.rank);
+    return ranked.map(r=>r.entry);
+  }, [query, lang, category, progress, notes]);
 
-  const key = (e: LibraryEntry) => `${e.lang}:${e.word}`;
+  const pageCount = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+  const currentPage = Math.min(page,pageCount-1);
+  const results = matches.slice(currentPage * PAGE_SIZE, (currentPage+1) * PAGE_SIZE);
+  const clearFilters=()=>{setQuery('');setLang('all');setCategory('all');setProgress('all');setPage(0);};
+  const key = (e: LibraryEntry) => `${e.lang}:${e.category}:${e.index}`;
 
   const toggleStar = (e: LibraryEntry) => {
     const note = getWordNote(e.lang, e.word) ?? {
@@ -83,7 +102,8 @@ export default function LibraryPage() {
       starred: false, attempts: 0, correctCount: 0,
     };
     saveWordNote({ ...note, starred: !note.starred });
-    forceRerender((n) => n + 1);
+    refreshNotes((n) => n + 1);
+    if(progress==='starred') setPage(0);
   };
 
   const toggleSelect = (e: LibraryEntry) => {
@@ -96,7 +116,7 @@ export default function LibraryPage() {
     });
   };
 
-  const selectedEntries = results.filter((e) => selected.has(key(e)));
+  const selectedEntries = useMemo(() => LIBRARY_INDEX.filter((e) => selected.has(key(e))), [selected]);
   // Selection only makes sense within one language — a LokSet is single-
   // language (see COMPANIONS.md-style scope note in the plan), so mixing
   // is disabled with a reason rather than silently dropped.
@@ -138,14 +158,14 @@ export default function LibraryPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={lang === 'all' ? 'Search any language — try "red"' : `Search ${langName(lang)} — try "red" to find rojo`}
-            className="pl-9"
+            onChange={(e) => { setQuery(e.target.value); setPage(0); }}
+            placeholder={lang === 'all' ? 'Search words, meanings or pronunciation' : `Search ${langName(lang)} words or pronunciation`}
+            className="pl-9" aria-label="Search vocabulary" dir="auto"
           />
         </div>
         <div className="flex gap-2">
-          <Select value={lang} onValueChange={(v) => { setLang(v); setCategory('all'); }}>
-            <SelectTrigger className="flex-1"><SelectValue placeholder="Language" /></SelectTrigger>
+          <Select value={lang} onValueChange={(v) => { setLang(v); setCategory('all'); setPage(0); }}>
+            <SelectTrigger aria-label="Filter by language" className="flex-1 min-w-0"><SelectValue placeholder="Language" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All languages</SelectItem>
               {FALLBACK_LANGUAGES.map((l) => (
@@ -153,8 +173,8 @@ export default function LibraryPage() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger className="flex-1"><SelectValue placeholder="Category" /></SelectTrigger>
+          <Select value={category} onValueChange={v => { setCategory(v); setPage(0); }}>
+            <SelectTrigger aria-label="Filter by category" className="flex-1 min-w-0"><SelectValue placeholder="Category" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All categories</SelectItem>
               {categories.map((c) => (
@@ -163,6 +183,12 @@ export default function LibraryPage() {
             </SelectContent>
           </Select>
         </div>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by study progress">
+          {([['all','All words'],['starred','Starred'],['new','Not studied'],['practiced','Practiced']] as const).map(([value,label])=>
+            <Button key={value} size="sm" variant={progress===value?'default':'outline'} aria-pressed={progress===value} onClick={()=>{setProgress(value);setPage(0);}}>{label}</Button>)}
+          {(query||lang!=='all'||category!=='all'||progress!=='all')&&<Button size="sm" variant="ghost" onClick={clearFilters}>Reset filters</Button>}
+        </div>
+        <p className="text-xs text-muted-foreground">Exact matches appear first. Search also finds reading guides and English meanings. Vocabulary is an editorial draft; native-language review is pending.</p>
       </div>
 
       {selected.size > 0 && (
@@ -172,6 +198,7 @@ export default function LibraryPage() {
             {selectionMixed && (
               <span className="text-[10px] text-muted-foreground">A LokSet is one language at a time</span>
             )}
+            <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>Clear</Button>
             <Button size="sm" disabled={selectionMixed} onClick={() => setAddOpen(true)}>
               <Plus className="mr-1 h-3.5 w-3.5" /> Add to LokSet
             </Button>
@@ -179,9 +206,16 @@ export default function LibraryPage() {
         </div>
       )}
 
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span role="status">{matches.length.toLocaleString()} matches · Page {currentPage+1} of {pageCount}</span>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" disabled={currentPage===0} onClick={() => setPage(currentPage-1)}>Previous</Button>
+          <Button size="sm" variant="outline" disabled={currentPage+1>=pageCount} onClick={() => setPage(currentPage+1)}>Next</Button>
+        </div>
+      </div>
       <div className="space-y-2">
         {results.map((e) => {
-          const note = getWordNote(e.lang, e.word);
+          const note = notes.get(JSON.stringify([e.lang,e.word])) ?? null;
           const box = boxOf(note);
           const k = key(e);
           const isSelected = selected.has(k);
@@ -194,19 +228,20 @@ export default function LibraryPage() {
                 <button
                   type="button"
                   onClick={() => toggleSelect(e)}
-                  className="flex flex-1 items-start gap-2 text-left"
+                  aria-pressed={isSelected}
+                  className="flex flex-1 min-w-0 items-start gap-2 text-left"
                 >
                   <span className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${isSelected ? 'border-primary bg-primary text-primary-foreground' : 'border-border'}`}>
                     {isSelected && <Check className="h-3 w-3" />}
                   </span>
-                  <div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-lg font-black capitalize">{e.word}</span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-baseline gap-2">
+                      <span lang={e.lang} dir="auto" className="text-lg font-black break-words [overflow-wrap:anywhere]">{e.word}</span>
                       <span className="text-xs font-mono uppercase tracking-widest text-muted-foreground">{e.lang}</span>
                     </div>
                     <p className="text-sm text-muted-foreground">{e.translation}</p>
-                    {e.pronunciation && (
-                      <p className="font-mono text-xs text-muted-foreground/80">/{e.pronunciation}/</p>
+                    {(e.pronunciation || e.readingHint) && (
+                      <p className="font-mono text-xs text-muted-foreground/80">{e.pronunciation ? `/${e.pronunciation}/` : `Reading guide: ${e.readingHint}`}</p>
                     )}
                     <p className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground/60">
                       {e.category}
@@ -229,7 +264,8 @@ export default function LibraryPage() {
                     type="button"
                     onClick={() => toggleStar(e)}
                     className="rounded-full p-1.5"
-                    aria-label={note?.starred ? 'Unstar' : 'Star'}
+                    aria-label={note?.starred ? 'Unstar '+e.word : 'Star '+e.word}
+                    aria-pressed={Boolean(note?.starred)}
                   >
                     <Star className={`h-4 w-4 ${note?.starred ? 'fill-primary text-primary' : 'text-muted-foreground'}`} />
                   </button>
@@ -239,13 +275,12 @@ export default function LibraryPage() {
           );
         })}
         {results.length === 0 && (
-          <p className="py-10 text-center text-sm text-muted-foreground">No words match — try a different search or filter.</p>
+          <div className="py-10 text-center text-sm text-muted-foreground"><p>No words match — try a different search or filter.</p><Button className="mt-3" variant="outline" onClick={clearFilters}>Show all words</Button></div>
         )}
-        {results.length === 300 && (
-          <p className="text-center text-[10px] uppercase tracking-widest text-muted-foreground/60">
-            Showing the first 300 — narrow the language or category for more precise results.
-          </p>
-        )}
+        {pageCount > 1 && <div className="flex justify-between gap-2 pt-2">
+          <Button variant="outline" disabled={currentPage===0} onClick={() => setPage(currentPage-1)}>Previous page</Button>
+          <Button variant="outline" disabled={currentPage+1>=pageCount} onClick={() => setPage(currentPage+1)}>Next page</Button>
+        </div>}
       </div>
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>

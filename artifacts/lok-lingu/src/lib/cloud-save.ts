@@ -34,7 +34,7 @@ const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '';
 
 /** Cloud sync is only meaningful once the player has a real account id. */
 export function cloudConfigured(): boolean {
-  return true; // same-origin API is the default; availability is proven by trying
+  return false; // Hold until authenticated account ownership and conflict checks are implemented.
 }
 
 function announce(status: CloudStatus): void {
@@ -80,6 +80,7 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 
 /** Pushes local progress to the server, replacing whatever is there. */
 export async function pushSave(userId: number): Promise<CloudStatus> {
+  if (!cloudConfigured()) return { kind: 'unavailable', reason: 'Secure cloud sync is not available yet.' };
   announce({ kind: 'syncing' });
   try {
     const res = await request(`/api/users/${userId}/state`, {
@@ -131,6 +132,7 @@ export interface CloudSave {
 
 /** Fetches the server's copy without applying it. */
 export async function fetchSave(userId: number): Promise<CloudSave | null> {
+  if (!cloudConfigured()) return null;
   try {
     const res = await request(`/api/users/${userId}/state`);
     if (!res.ok || !isJson(res)) return null;

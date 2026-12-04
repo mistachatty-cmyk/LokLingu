@@ -12,6 +12,7 @@ export type EngineId = 'web-speech' | 'vosk';
 
 export interface SpeechUpdate {
   transcript: string;
+  alternatives?: string[];
   isFinal: boolean;
 }
 

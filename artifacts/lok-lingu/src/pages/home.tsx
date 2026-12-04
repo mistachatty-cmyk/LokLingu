@@ -1,14 +1,21 @@
+import { catalogLanguageTotal, normalizeLanguagesData } from '@/lib/catalog-metadata';
+import { COUNT_START_KEY } from '@/lib/number-words';
+import { UpdaterGlyph } from '@/components/updater-glyph';
+import { useLokUpdater } from '@/hooks/use-lok-updater';
+import { LearningDock } from '@/components/learning-dock';
+import { getExperience, setExperience, type Experience } from '@/lib/experience';
+import { ExperiencePicker } from '@/components/experience-picker';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useLocation } from 'wouter';
-import { useCreateUser, useGetLanguages } from '@workspace/api-client-react';
+import { useGetLanguages } from '@workspace/api-client-react';
 import { useUser } from '../hooks/use-user';
+import { localProfileId } from '@/lib/local-profile';
 import { useTheme, type Theme } from '../hooks/use-theme';
 import { useToast } from '../hooks/use-toast';
 import {
   ChevronDown,
   ChevronUp,
   Coins,
-  Loader2,
   Play,
   Settings,
   Palette,
@@ -53,12 +60,11 @@ import {
   type SeasonIntensity,
 } from '@/lib/seasons';
 
-import { normalizeLanguagesData } from '@/lib/offline-data';
 import { getCoverage, coverageOpacity, coverageSymbol } from '@/lib/word-coverage';
 import { detectCapabilities } from '@/lib/speech/capabilities';
 import { isDevMode, setDevMode } from '@/lib/dev-mode';
 import { useSettings, type ResponseSpeed } from '@/hooks/use-settings';
-import { onboardingComplete } from '@/lib/journal';
+import { onboardingComplete } from '@/lib/onboarding-status';
 import { OnboardingPage } from './onboarding';
 
 /**
@@ -87,10 +93,6 @@ function CategoryChip({
 
   const handleClick = () => {
     onSelect();
-    if (info.coverage === 'full') {
-      onNote(null);
-      return;
-    }
     setPulse((n) => n + 1);
     onNote(`${info.label} — ${info.note}`);
   };
@@ -99,7 +101,7 @@ function CategoryChip({
     <motion.button
       type="button"
       onClick={handleClick}
-      aria-label={`${category}${symbol ? ` — ${info.label}` : ''}`}
+      aria-label={`${category.replace(/_/g," ")} — ${info.infinite ? "endless counting" : `${info.count} entries`}`}
       title={info.note}
       animate={reduce || !pulse ? {} : { scale: [1, 0.94, 1.03, 1] }}
       transition={{ duration: 0.32, ease: 'easeOut' }}
@@ -110,7 +112,8 @@ function CategoryChip({
           : 'border-border hover:border-primary/30 text-muted-foreground hover:text-foreground'
       }`}
     >
-      {category}
+      {category.replace(/_/g, " ")}
+      <span className="block text-[9px] tabular-nums normal-case opacity-80" aria-hidden>{info.infinite ? "∞ counting" : `${info.count} entries`}</span>
       {symbol && (
         <span
           aria-hidden="true"
@@ -124,6 +127,7 @@ function CategoryChip({
 }
 
 export default function Home() {
+  const updater = useLokUpdater();
   const [, setLocation] = useLocation();
   const { username, userId, saveUser } = useUser();
   const { theme } = useTheme();
@@ -137,6 +141,8 @@ export default function Home() {
   const [mode, setMode] = useState<'voice' | 'draw'>(
     () => (localStorage.getItem('lok-lingu-mode') as 'voice' | 'draw') || 'voice',
   );
+  const [voiceExperience, setVoiceExperience] = useState<Experience>(() => getExperience('voice'));
+  const [drawExperience, setDrawExperience] = useState<Experience>(() => getExperience('draw'));
   const [showWaitlist, setShowWaitlist] = useState(false);
   const [navStyle, setNavStyle] = useState<'classic' | 'morphic'>(
     () => (localStorage.getItem('lok-lingu-nav-style') as 'classic' | 'morphic') || 'classic',
@@ -165,7 +171,6 @@ export default function Home() {
     isError: isLangError,
   } = useGetLanguages();
   const languagesData = useMemo(() => normalizeLanguagesData(apiLanguagesData), [apiLanguagesData]);
-  const createUser = useCreateUser();
 
   /**
    * The tour renders *over* home rather than navigating away to /onboarding.
@@ -177,6 +182,7 @@ export default function Home() {
 
   const selectedLang = languagesData.find((l) => l.code === language);
   const categories = selectedLang?.categories ?? ['numbers'];
+  const selectedCoverage = getCoverage(language, category);
 
   useEffect(() => {
     if (categories.length && !categories.includes(category)) {
@@ -188,7 +194,7 @@ export default function Home() {
   // WebAssembly (which powers the offline engine) is present.
   const speechUnsupported = useMemo(() => {
     const c = detectCapabilities();
-    return !c.hasWebSpeech && !c.hasWasm;
+    return !c.hasWebSpeech;
   }, []);
 
   const displayName = localUsername.trim() || 'Guest';
@@ -212,7 +218,7 @@ export default function Home() {
   const needsName = !localUsername.trim();
 
   const promptForName = () => {
-    setNameError('Pick a name or alias first — it is what shows on the leaderboard.');
+    setNameError('Choose an optional local alias for your personal leaderboard.');
     setShowProfile(true);
     // Wait for the drawer's entrance transition before stealing focus,
     // otherwise the caret lands on an element that is still off-screen.
@@ -220,44 +226,27 @@ export default function Home() {
   };
 
   const handleStart = () => {
-    if (needsName) {
-      promptForName();
-      return;
-    }
     setNameError(null);
+    localStorage.removeItem(COUNT_START_KEY);
     localStorage.setItem('lok-lingu-lang', language);
     localStorage.setItem('lok-lingu-cat', category);
     localStorage.setItem('lok-lingu-mode', mode);
 
     const nameToSave = localUsername.trim();
-    createUser.mutate(
-      { data: { username: nameToSave } },
-      {
-        onSuccess: (user) => {
-          saveUser(user.id, user.username);
-          setLocation(mode === 'voice' ? '/game' : '/draw');
-        },
-        onError: () => {
-          // Fallback for Vercel/offline mode when backend API is unavailable
-          const localId = userId || Math.floor(Math.random() * 899999) + 100000;
-          saveUser(localId, nameToSave);
-          toast({
-            title: 'Profile Saved (Local)',
-            description: `Playing as ${nameToSave} in offline mode.`,
-          });
-          setLocation(mode === 'voice' ? '/game' : '/draw');
-        },
-      },
-    );
+    if (!nameToSave || (userId && nameToSave === username)) {
+      setLocation(mode === 'voice' ? '/game' : '/draw');
+      return;
+    }
+    const saved=saveUser(localProfileId(userId),nameToSave);
+    if(!saved) toast({title:'Profile not saved',description:'Device storage is unavailable. You can still play as a guest.'});
+    setLocation(mode === 'voice' ? '/game' : '/draw');
   };
 
   const handleSaveProfile = () => {
-    if (localUsername.trim()) {
-      createUser.mutate(
-        { data: { username: localUsername.trim() } },
-        { onSuccess: (user) => saveUser(user.id, user.username) },
-      );
-    }
+    const name=localUsername.trim();
+    if(!name)return;
+    if(!saveUser(localProfileId(userId),name)) toast({title:'Profile not saved',description:'Device storage is unavailable.'});
+    else toast({title:'Local profile saved',description:'Your alias stays on this device.'});
   };
 
   return (
@@ -612,28 +601,18 @@ export default function Home() {
           transition={{ duration: 0.5, delay: 0.15 }}
           className="w-full max-w-xs space-y-2"
         >
-          {/* Mode picker — must stay above the fold. It used to live inside the
-              collapsed OPTIONS drawer, so a stale saved mode dropped players
-              into Draw with no visible reason and no mic. */}
-          <div className="grid grid-cols-2 gap-1.5 pb-1">
-            {(['voice', 'draw'] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => setMode(m)}
-                className={`px-3 py-2.5 rounded-lg border text-sm font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
-                  mode === m
-                    ? 'border-primary bg-primary/15 text-primary'
-                    : 'border-border hover:border-primary/30 text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {m === 'voice' ? <Mic className="w-4 h-4" /> : <Pencil className="w-4 h-4" />}
-                {m}
-                {m === 'voice' && speechUnsupported && (
-                  <AlertTriangle className="w-3 h-3 text-destructive" />
-                )}
-              </button>
-            ))}
-          </div>
+          <LearningDock mode={mode} onMode={setMode} navigate={(route) => {
+            localStorage.setItem('lok-lingu-lang', language);
+            localStorage.setItem('lok-lingu-cat', category);
+            setLocation(route);
+          }} unsupported={speechUnsupported} />
+
+          <ExperiencePicker mode={mode} value={mode === 'voice' ? voiceExperience : drawExperience}
+            onChange={(value) => {
+              setExperience(mode, value);
+              if (mode === 'voice') setVoiceExperience(value);
+              else setDrawExperience(value);
+            }} />
 
           {/* Custom mode: a separate decision from voice-vs-draw, since
               picking a LokSet happens first and voice/draw is chosen after,
@@ -647,26 +626,19 @@ export default function Home() {
 
           {/* What you are about to play, spelled out. */}
           <p className="text-center text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground pb-1">
-            {selectedLang?.name ?? language} · {category}
+            {selectedLang?.name ?? language} · {category.replace(/_/g, ' ')} · {selectedCoverage.infinite ? 'endless counting' : selectedCoverage.count ? selectedCoverage.count + ' entries' : 'not available'}
           </p>
 
           {/* START button */}
           <motion.div animate={nameError && needsName ? { x: [0, -8, 8, -5, 0] } : {}} transition={{ duration: 0.35 }}>
             <Button
               onClick={handleStart}
-              disabled={createUser.isPending}
               aria-describedby={needsName ? 'name-required-hint' : undefined}
               className={`w-full h-16 text-2xl font-black tracking-widest uppercase relative overflow-hidden transition-all
                 ${isNeon ? 'neon-text-glow border-primary/50 hover:border-primary hover:bg-primary/15' : ''}`}
               size="lg"
             >
-              {createUser.isPending ? (
-                <Loader2 className="w-6 h-6 animate-spin" />
-              ) : (
-                <>
-                  <Play className="w-5 h-5 mr-3 fill-current" /> Start {mode}
-                </>
-              )}
+              <Play className="w-5 h-5 mr-3 fill-current" /> Start {mode}
             </Button>
           </motion.div>
 
@@ -677,9 +649,27 @@ export default function Home() {
                 nameError ? 'text-destructive' : 'text-muted-foreground'
               }`}
             >
-              {nameError ?? 'Set a username in Options'}
+              {nameError ?? 'Optional: add a username in Options'}
             </p>
           )}
+
+          <section aria-label="Learning tools" className="rounded-2xl border border-border bg-card/80 p-2.5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-1 px-1">
+              <p className="text-xs font-black uppercase tracking-wider text-muted-foreground">Learning tools</p>
+              <span className="text-[10px] text-primary font-semibold">{catalogLanguageTotal(language)} entries</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {([
+                {route:'/numbers',name:'Number Lab',hint:'Endless counting',kind:'globe'},
+                {route:'/study',name:'Study Desk',hint:'Progress & review',kind:'check'},
+                {route:'/phrases',name:'Phrasebook',hint:'Real-life phrases',kind:'search'},
+                {route:'/updates',name:'Lok Updater',hint:updater.available?'New build':updater.unreadIds.size>0?updater.unreadIds.size+' unread':'Release history',kind:'package'},
+              ] as const).map(tool=><button key={tool.route} type="button" onClick={()=>{if(tool.route!=='/updates'){try{localStorage.setItem('lok-lingu-lang',language);localStorage.setItem('lok-lingu-cat',category);}catch{}}setLocation(tool.route);}} className="flex min-h-14 items-center gap-2 rounded-xl border border-border bg-background/50 p-2 text-left transition-colors hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-primary">
+                <UpdaterGlyph kind={tool.kind} size={17} className="shrink-0 text-primary"/>
+                <span className="min-w-0"><span className="block text-xs font-black leading-tight">{tool.name}</span><span className="block text-[10px] text-muted-foreground leading-tight">{tool.hint}</span></span>
+              </button>)}
+            </div>
+          </section>
 
           {/* OPTIONS toggle */}
           <button
@@ -760,7 +750,7 @@ export default function Home() {
                         />
                       ))}
                     </div>
-                    {/* Micro-note fired by tapping a thin category, so the
+                    {/* Micro-note fired by tapping a category, so the
                         mark is explained without a permanent block of text. */}
                     <AnimatePresence mode="wait">
                       {coverageNote && (

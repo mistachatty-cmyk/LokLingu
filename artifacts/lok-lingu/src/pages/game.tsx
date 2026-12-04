@@ -1,10 +1,11 @@
+import { StudioGoalMeter } from '@/components/studio-goal';
+import { getExperience } from '@/lib/experience';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Volume2, Mic, Home, AlertTriangle, SkipForward, Keyboard, Heart, RotateCcw } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { useSubmitScore } from '@workspace/api-client-react';
-import { FALLBACK_WORDS, saveLocalScore, incrementLifetimeWords } from '@/lib/offline-data';
-import { generateNumber, supportsInfiniteCounting } from '@/lib/number-words';
+import { getVocabularyReadingHint, FALLBACK_WORDS, saveLocalScore, incrementLifetimeWords } from '@/lib/offline-data';
+import { generateNumber, supportsInfiniteCounting, getCountingStart, matchesSpokenNumber } from '@/lib/number-words';
 import { useUser } from '@/hooks/use-user';
 import { useSpeechEngine } from '@/hooks/use-speech-engine';
 import { useSettings } from '@/hooks/use-settings';
@@ -19,7 +20,7 @@ import { currentWords, freeSkipsForLevel } from '@/lib/levels';
 import { effectiveLevelState, currentPrestige, prestigeIcon } from '@/lib/prestige';
 import { gameWordFontSize } from '@/lib/word-sizing';
 import { getSelectedEmblem, earnedEmblems } from '@/lib/emblems';
-import { speakWord, matchWord, primeVoices, toLocale } from '@/lib/speech-utils';
+import { speakWord, matchWord, matchTypedAnswer, primeVoices, toLocale } from '@/lib/speech-utils';
 import { useTheme } from '@/hooks/use-theme';
 import { useCelebration, incrementCategoryLifetime, incrementTotalGames, getEquippedCompanion, companionWordsPlayed, incrementCompanionWords } from '@/hooks/use-celebration';
 import { getCompanionKit, currentStreakMultiplier, effectiveCompanionKit } from '@/lib/companions';
@@ -47,7 +48,7 @@ import { useAnswerGate } from '@/hooks/use-answer-gate';
 import type { WordPresentation } from '@/lib/word-effects';
 import { resolveWordSet, CUSTOM_SET_KEY, CUSTOM_ORDER_KEY } from '@/lib/wordsets';
 
-type NormalWord = { word: string; translation: string; pronunciation?: string };
+type NormalWord = { word: string; translation: string; pronunciation?: string; decimal?: string; reading?: "cardinal" | "digits" };
 
 /** Five randomised miss animations — a fresh one is picked each wrong answer. */
 const MISS_VARIANTS = [
@@ -117,6 +118,8 @@ const SPEED_TIMING = {
 
 export default function Game() {
   const [, setLocation] = useLocation();
+  const [studio] = useState(() => getExperience('voice') === 'enhanced');
+  const [coach, setCoach] = useState('Listen, then repeat the entire word.');
   // Ensure the active theme's CSS class is applied to :root when the game
   // screen mounts — without this call the class can lag if the player
   // navigates directly to /game without visiting a page that calls useTheme.
@@ -145,6 +148,8 @@ export default function Game() {
     ?? 'shuffle';
 
   const [wordIndex, setWordIndex] = useState(0);
+  const [countStart] = useState(getCountingStart);
+  const countingValue = countStart + BigInt(wordIndex);
   const [streak, setStreak] = useState(0);
   const [summary, setSummary] = useState<ReturnType<typeof summarise> | null>(null);
   const [feedback, setFeedback] = useState<'idle' | 'hit' | 'miss'>('idle');
@@ -165,7 +170,9 @@ export default function Game() {
     () => getSelectedEmblem(playerLevel) ?? earnedEmblems(playerLevel).slice(-1)[0] ?? null,
     [playerLevel],
   );
-  const { responseSpeed, heartsMode } = useSettings();
+  const { responseSpeed, heartsMode, matchTolerance } = useSettings();
+  const toleranceRef = useRef(matchTolerance);
+  toleranceRef.current = matchTolerance;
 
   // Voice mode had no survival mechanic at all — a miss flashed red and the
   // run simply continued until the player stopped the mic themselves. Draw
@@ -271,11 +278,10 @@ export default function Game() {
 
   const currentWord: NormalWord | undefined = useMemo(() => {
     if (infinite) {
-      const generated = generateNumber(wordIndex + 1, language);
-      if (generated) return generated;
+      return generateNumber(countingValue, language) ?? undefined;
     }
     return words[wordIndex % Math.max(words.length, 1)];
-  }, [infinite, wordIndex, language, words]);
+  }, [infinite, countingValue, wordIndex, language, words]);
 
   const wordFontSize = useMemo(
     () => gameWordFontSize(currentWord?.word ?? ''),
@@ -409,13 +415,6 @@ export default function Game() {
   advanceWordRef.current = advanceWord;
 
   const { userId } = useUser();
-  const submitScore = useSubmitScore({
-    mutation: {
-      // Local save below is the source of truth for the offline leaderboard.
-      onError: () => {},
-    },
-  });
-
   // A "run" is everything between starting and stopping the mic. The speech
   // game has no game-over, so the run is committed when the user stops it
   // (or leaves the page) — otherwise nothing ever reaches the leaderboard.
@@ -423,8 +422,6 @@ export default function Game() {
   streakRef.current = streak;
   const userIdRef = useRef(userId);
   userIdRef.current = userId;
-  const submitRef = useRef(submitScore);
-  submitRef.current = submitScore;
   const missVariantRef = useRef(0);
   const hitTimestampsRef = useRef<number[]>([]);
   const lifetimeBase = useRef(parseInt(localStorage.getItem('lok-lingu-lifetime-tokens') || '0'));
@@ -436,9 +433,6 @@ export default function Game() {
     streakRef.current = 0;
     const uid = userIdRef.current;
     saveLocalScore({ userId: uid ?? 1, language, category, count });
-    if (uid) {
-      submitRef.current.mutate({ data: { userId: uid, language, category, count } });
-    }
   }, [language, category]);
 
   useEffect(() => primeVoices(), []);
@@ -459,7 +453,8 @@ export default function Game() {
   const [showTypedInput, setShowTypedInput] = useState(false);
   const [typedAnswer, setTypedAnswer] = useState('');
 
-  const handleResult = useCallback((spoken: string, isFinal: boolean) => {
+  const handleResult = useCallback((spoken: string, isFinal: boolean, source: 'voice' | 'typed' = 'voice') => {
+    if (studio && !isFinal) return;
     // gateRef, not gate: handleResult has an empty dep array and must not
     // close over a stale gate identity.
     if (lockedRef.current || speechMutedRef.current || gateRef.current.isBlocked()) return;
@@ -477,7 +472,9 @@ export default function Game() {
     // per the doc, so it can't pollute review-scheduler or Polyglot-badge
     // data for a language the player isn't actually studying.
     const guest = guestWordRef.current;
-    if (guest && matchWord(spoken, guest.word, guest.pronunciation ? [guest.pronunciation] : [])) {
+    const matches = (word: string, variants: string[]) => source === 'typed'
+      ? matchTypedAnswer(spoken, word) : matchWord(spoken, word, variants, toleranceRef.current);
+    if (guest && matches(guest.word, guest.pronunciation ? [guest.pronunciation] : [])) {
       lockedRef.current = true;
       abortSessionRef.current();
       setFeedback('hit');
@@ -492,7 +489,8 @@ export default function Game() {
       return;
     }
 
-    if (matchWord(spoken, target, alternates)) {
+    if (matches(target, alternates) || (source === "voice" && matchesSpokenNumber(spoken, currentWordRef.current?.decimal, language))) {
+      if (studio) setCoach('Nice work! Keep the rhythm going.');
       lockedRef.current = true;
       // Close the current recognition session immediately so the restart timer
       // starts in parallel with the hit animation rather than after it.
@@ -612,6 +610,17 @@ export default function Game() {
     }
 
     if (isFinal) {
+      if (studio && source === 'voice') {
+        setCoach('Not quite what the mic heard. Listen again or retry — no heart lost.');
+        if (!missLoggedRef.current.has(target)) {
+          missLoggedRef.current.add(target);
+          recordAttempt(languageRef.current, target, false);
+          sessionLogRef.current.push({ word: target, correct: false });
+        }
+        setFeedback('miss');
+        setTimeout(() => setFeedback('idle'), 500);
+        return;
+      }
       // Crane's shield absorbs this miss outright: no heart lost, fold
       // progress untouched, streak-multiplier tracking left alone too.
       if (craneShieldActiveRef.current) {
@@ -671,7 +680,7 @@ export default function Game() {
         }
       }
     }
-  }, []);
+  }, [studio]);
 
   // Words the player could plausibly say next. Under Vosk this becomes a hard
   // grammar, which is the single biggest accuracy win available: while counting
@@ -686,8 +695,8 @@ export default function Game() {
     if (infinite) {
       // The current number plus a small look-ahead, so an eager player who
       // counts on ahead is still recognised.
-      for (let n = wordIndex + 1; n <= wordIndex + 4; n++) {
-        add(generateNumber(n, language) ?? undefined);
+      for (let offset = 0n; offset < 4n; offset++) {
+        add(generateNumber(countingValue + offset, language) ?? undefined);
       }
     } else {
       words.forEach(add);
@@ -696,7 +705,7 @@ export default function Game() {
     // would never have a chance of hearing it correctly.
     if (guestWord) add(guestWord);
     return [...pool];
-  }, [infinite, wordIndex, language, words, guestWord]);
+  }, [infinite, countingValue, language, words, guestWord]);
 
   const {
     isListening,
@@ -711,16 +720,23 @@ export default function Game() {
     stopListening,
     abortSession,
   } = useSpeechEngine({
-      onResult: handleResult,
+      onResult: (spoken, final, alternatives) => {
+        const target = currentWordRef.current;
+        const options = [spoken, ...(alternatives ?? [])];
+        const accepted = target && options.find(value => matchWord(value, target.word, target.pronunciation ? [target.pronunciation] : [], toleranceRef.current) || matchesSpokenNumber(value, target.decimal, language));
+        handleResult(accepted || spoken, final);
+      },
       onError: (code) => {
         console.error('Speech error:', code);
         if (code === 'not-allowed') {
           setIsActive(false);
           commitRun();
           setStreak(0);
+          setShowTypedInput(true);
           setMicError('Microphone blocked. Allow mic access and try again.');
         } else if (code === 'engine-unavailable') {
           setIsActive(false);
+          setShowTypedInput(true);
           setMicError('No speech engine available on this device or browser.');
         }
       },
@@ -750,7 +766,7 @@ export default function Game() {
   const submitTypedAnswer = () => {
     const value = typedAnswer.trim();
     if (!value) return;
-    handleResult(value, true);
+    handleResult(value, true, 'typed');
     setTypedAnswer('');
   };
 
@@ -798,15 +814,19 @@ export default function Game() {
    * and only resume once speakWord's promise resolves — not on a timer,
    * because that promise already accounts for real playback length.
    */
-  const handleSlowSpeak = () => {
+  const playbackId = useRef(0);
+  const handleSlowSpeak = (slow = true) => {
     const word = currentWord?.word ?? '';
     if (!word) return;
+    const id = ++playbackId.current;
     const wasActive = isActiveRef.current;
+    speechMutedRef.current = true;
     if (wasActive) {
       speechMutedRef.current = true;
       stopListening();
     }
-    speakWord(word, language, { slow: true }).finally(() => {
+    speakWord(word, language, { slow }).finally(() => {
+      if (id !== playbackId.current) return;
       speechMutedRef.current = false;
       // Only resume if the player hasn't turned the mic off themselves
       // while playback was running.
@@ -918,7 +938,7 @@ export default function Game() {
 
           {!userId && (
             <p className="text-sm text-muted-foreground text-center">
-              <span className="font-semibold text-foreground">Sign in</span> to save your score to the leaderboard.
+              Guest progress stays on this device. Add an optional alias on Home.
             </p>
           )}
 
@@ -958,7 +978,7 @@ export default function Game() {
   }
 
   return (
-    <div className="relative flex flex-col h-screen bg-background text-foreground overflow-hidden">
+    <div className="relative flex flex-col h-[100dvh] bg-background text-foreground overflow-hidden">
       {/* The Vault skin draws across the whole screen and outlives any one
           coin pop, so it sits at the page root behind everything (z-0)
           rather than inside the streak counter. Renders nothing unless
@@ -1019,10 +1039,10 @@ export default function Game() {
             )}
             <span>Lv {playerLevel}</span>
             <span aria-hidden>·</span>
-            <span>
+            <span className="break-all max-w-[38vw]">
               {language} ·{' '}
               {infinite
-                ? `#${wordIndex + 1} · ∞`
+                ? `#${countingValue.toString()} · ∞`
                 : `${(wordIndex % words.length) + 1}/${words.length}`}
             </span>
           </span>
@@ -1048,20 +1068,34 @@ export default function Game() {
           block, so companion-layer.tsx's zoneRef can forbid collectibles
           from spawning over any of it in a single rect. */}
       <div ref={wordZoneRef} className="flex-1 flex flex-col min-h-0">
-      <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
+      <div className={`flex-1 min-h-0 flex flex-col items-center justify-center px-6 text-center ${studio ? "overflow-y-auto pt-20" : currentWord.word.length > 80 ? "overflow-y-auto justify-start" : ""}`}>
         {/* Rendered through the shared component so draw mode is guaranteed
             to look and react identically — see components/game-word.tsx. */}
         <GameWord
           word={currentWord.word}
           translation={
-            infinite ? `${wordIndex + 1} · ${currentWord.translation}` : currentWord.translation
+            infinite ? `${countingValue.toString()} · ${currentWord.reading === "digits" ? "Digit reading" : currentWord.translation}` : currentWord.translation
           }
-          pronunciation={currentWord.pronunciation}
+          pronunciation={currentWord.pronunciation ?? (getVocabularyReadingHint(language,currentWord.word) ? 'Reading guide: '+getVocabularyReadingHint(language,currentWord.word) : undefined)}
           feedback={feedback}
           animKey={wordIndex}
           presentation={presentation ?? undefined}
         />
 
+        {studio && (
+          <div className="mt-3 w-full max-w-sm rounded-xl border border-primary/30 bg-card/80 p-3 space-y-2 text-left">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-primary">Voice Studio</span>
+              <span className="text-[10px] text-muted-foreground">{isListening ? 'Listening' : 'Practice'}</span>
+            </div>
+            <p role="status" aria-live="polite" className="text-xs text-foreground/80">{coach}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" size="sm" onClick={() => handleSlowSpeak(false)}>Normal audio</Button>
+              <Button variant="outline" size="sm" onClick={() => handleSlowSpeak(true)}>Slow audio</Button>
+            </div>
+            <StudioGoalMeter mode="voice" correct={streak}/>
+          </div>
+        )}
         {/* Sir Baguette's guest word — strictly a bonus. Say the target word
             as normal, or say this too for +2 extra tokens; ignoring it has
             no cost at all. */}
@@ -1088,11 +1122,11 @@ export default function Game() {
           </div>
         )}
 
-        <div className="flex flex-col items-center">
+        {!studio && <div className="flex flex-col items-center">
             <div className="group relative mt-10 flex flex-col items-center">
               <button
                 type="button"
-                onClick={handleSlowSpeak}
+                onClick={() => handleSlowSpeak()}
                 aria-label="Pronounce slowly"
                 className="flex h-14 w-14 items-center justify-center rounded-full border border-foreground/15 text-foreground/70 transition-all duration-300 hover:border-primary hover:text-primary hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-95"
               >
@@ -1102,7 +1136,7 @@ export default function Game() {
                 Tap to pronounce slowly
               </span>
             </div>
-        </div>
+        </div>}
       </div>
 
       {/* What the engine actually heard. Empty-while-listening is the single

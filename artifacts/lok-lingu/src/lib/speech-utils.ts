@@ -127,87 +127,40 @@ export function stripAccents(str: string): string {
   return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
+/** Normalize punctuation and canonical Unicode without dropping script marks.
+ * No substring, edit-distance, or unordered partial phrase acceptance.
+ */
 export function normalize(str: string): string {
-  return stripAccents(str)
-    .toLowerCase()
-    .trim()
-    .replace(/[^\p{L}\p{N}\s'-]/gu, '');
+  return str.normalize('NFC').toLowerCase()
+    .replace(/[’‘]/g, "'").replace(/[‐‑–—]/g, '-')
+    .replace(/[^\p{L}\p{M}\p{N}\s'-]/gu, ' ')
+    .trim().replace(/\s+/g, ' ');
 }
 
-export function matchWord(transcript: string, target: string, alternates: string[] = []): boolean {
-  const t = normalize(transcript);
-  if (!t) return false;
+export type AnswerTolerance = 'strict' | 'normal' | 'loose';
 
-  const targets = [target, ...alternates]
-    .filter(Boolean)
-    .map((x) => normalize(x))
-    .filter((x) => x.length > 0);
+/** Typed recall always requires the actual written target (including accents). */
+export function matchTypedAnswer(answer: string, target: string): boolean {
+  const a = normalize(answer);
+  return !!a && a === normalize(target);
+}
 
-  for (const tar of targets) {
-    if (matchSingle(t, tar)) return true;
+/** Speech recognizers may return explicit alternate readings, but never
+ * earn a reward merely because a different word is one edit away. */
+export function matchWord(
+  transcript: string, target: string, alternates: string[] = [],
+  tolerance: AnswerTolerance = 'normal',
+): boolean {
+  const a = normalize(transcript);
+  if (!a) return false;
+  const candidates = (tolerance === 'strict' ? [target] : [target, ...alternates])
+    .map(normalize).filter(Boolean);
+  if (candidates.includes(a)) return true;
+  // Loose mode tolerates hyphen-versus-space transcription only, not
+  // missing letters, syllables or accents (which can change meaning).
+  if (tolerance === 'loose') {
+    const spaces = (v: string) => v.replace(/-/g, ' ').replace(/\s+/g, ' ');
+    return candidates.some((v) => spaces(v) === spaces(a));
   }
   return false;
-}
-
-const CJK_RE = /^[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]+$/;
-
-function matchSingle(t: string, tar: string): boolean {
-  const words = t.split(/\s+/).filter(Boolean);
-  if (words.some((w) => w === tar)) return true;
-  if (t.includes(tar)) return true;
-
-  if (tar.includes('-')) {
-    const parts = tar.split('-');
-    if (parts.every((p) => t.includes(p))) return true;
-  }
-
-  const targetWords = tar.split(/\s+/);
-  if (targetWords.length > 1) {
-    const hits = targetWords.filter((tw) => t.includes(tw)).length;
-    if (hits >= targetWords.length * 0.66) return true;
-  }
-
-  // CJK: the engine often returns a different-but-equivalent script for the
-  // same utterance (kanji vs kana, hanzi vs a longer phrase). Accept
-  // containment in EITHER direction, but require real length so a single
-  // stray character cannot match everything.
-  if (CJK_RE.test(tar) || CJK_RE.test(t)) {
-    const a = t.replace(/\s+/g, '');
-    const b = tar.replace(/\s+/g, '');
-    if (a === b) return true;
-    if (b.length >= 2 && a.includes(b)) return true;
-    if (a.length >= 2 && b.includes(a)) return true;
-  }
-
-  // Latin-script fuzz: one edit for short words, two for longer. Covers the
-  // engine hearing "dose" for "dos".
-  if (!CJK_RE.test(tar) && tar.length >= 3) {
-    const allowed = tar.length <= 5 ? 1 : 2;
-    if (editDistance(t, tar) <= allowed) return true;
-    for (const w of words) {
-      if (editDistance(w, tar) <= allowed) return true;
-    }
-  }
-
-  return false;
-}
-
-function editDistance(a: string, b: string): number {
-  if (a === b) return 0;
-  if (!a.length) return b.length;
-  if (!b.length) return a.length;
-  if (Math.abs(a.length - b.length) > 3) return 99;
-  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const curr = [i];
-    for (let j = 1; j <= b.length; j++) {
-      curr[j] = Math.min(
-        prev[j] + 1,
-        curr[j - 1] + 1,
-        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
-      );
-    }
-    prev = curr;
-  }
-  return prev[b.length];
 }

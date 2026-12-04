@@ -1,0 +1,197 @@
+{
+  "source": "Gsixhub/apps/hub/app/apps.ts",
+  "sourceBlob": "a6dbb3d69b6102b0f44f6366c1a1d0831acc6e17",
+  "required": true,
+  "apps": [
+    {
+      "appId": "survivor616",
+      "name": "Survivor 616",
+      "url": "https://survivor.gsix.online",
+      "host": "survivor.gsix.online",
+      "catalogStatus": "Playable now",
+      "feedUrl": "https://survivor.gsix.online/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "spendutall",
+      "name": "Spend It All",
+      "url": "https://spend.gsix.online",
+      "host": "spend.gsix.online",
+      "catalogStatus": "Playable now",
+      "feedUrl": "https://spend.gsix.online/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "pongfall",
+      "name": "PongFall",
+      "url": "https://pongfall.gsix.online",
+      "host": "pongfall.gsix.online",
+      "catalogStatus": "Playable now",
+      "feedUrl": "https://pongfall.gsix.online/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "queens-n-kings",
+      "name": "LOKS Queens N Kings",
+      "url": "https://queens.gsix.online",
+      "host": "queens.gsix.online",
+      "catalogStatus": "Playable now",
+      "feedUrl": "https://queens.gsix.online/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "kinetic-souls-classic",
+      "name": "Kinetic Souls Classic",
+      "url": "https://kinetic-souls-classic.vercel.app",
+      "host": "kinetic-classic.gsix.online",
+      "catalogStatus": "Playable now",
+      "feedUrl": "https://kinetic-souls-classic.vercel.app/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "dj-shoey",
+      "name": "DJ Shoey's Arcade",
+      "url": "https://shoey.gsix.online",
+      "host": "shoey.gsix.online",
+      "catalogStatus": "Playable now",
+      "feedUrl": "https://shoey.gsix.online/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "demoday",
+      "name": "Demo Day",
+      "url": "https://gsix.online/games/demoday",
+      "host": "gsix.online",
+      "catalogStatus": "Prototype",
+      "feedUrl": "https://gsix.online/games/demoday/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "lokbook",
+      "name": "LokBook",
+      "url": "https://book.gsix.online",
+      "host": "book.gsix.online",
+      "catalogStatus": "Playable now",
+      "feedUrl": "https://book.gsix.online/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "loklingu",
+      "name": "LokLingu",
+      "url": "https://lingu.gsix.online",
+      "host": "lingu.gsix.online",
+      "catalogStatus": "Playable now",
+      "feedUrl": "https://lingu.gsix.online/lok-updater.json",
+      "implementation": "local-implementation",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "runesite",
+      "name": "Runesite",
+      "url": "https://runes.gsix.online",
+      "host": "runes.gsix.online",
+      "catalogStatus": "Playable now",
+      "feedUrl": "https://runes.gsix.online/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "kinetic-souls-2-alpha",
+      "name": "Kinetic Souls 2 Alpha",
+      "url": "https://ksouls2.vercel.app",
+      "host": "kinetic2.gsix.online",
+      "catalogStatus": "Alpha",
+      "feedUrl": "https://ksouls2.vercel.app/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "lok-mech-arena",
+      "name": "Lok Mech Arena",
+      "url": "https://robo.gsix.online",
+      "host": "robo.gsix.online",
+      "catalogStatus": "Prototype",
+      "feedUrl": "https://robo.gsix.online/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "lok-coding-practice",
+      "name": "Lok Coding Practice",
+      "url": "https://LokCodingPractice.replit.app",
+      "host": "code.gsix.online",
+      "catalogStatus": "Playable now",
+      "feedUrl": "https://LokCodingPractice.replit.app/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "lokmotion",
+      "name": "Lok Motion",
+      "url": "https://motion.gsix.online",
+      "host": "motion.gsix.online",
+      "catalogStatus": "Toolkit",
+      "feedUrl": "https://motion.gsix.online/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "lokrealm",
+      "name": "LokRealm",
+      "url": "https://lokrealm.vercel.app",
+      "host": "realm.gsix.online",
+      "catalogStatus": "Prototype",
+      "feedUrl": "https://lokrealm.vercel.app/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "lok-transfer",
+      "name": "Lok Transfer",
+      "url": "https://lok-playlist-dowloader.vercel.app",
+      "host": "transfer.gsix.online",
+      "catalogStatus": "Tool",
+      "feedUrl": "https://lok-playlist-dowloader.vercel.app/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "lokliquid",
+      "name": "lokLiquid",
+      "url": "https://lok-liquid.vercel.app",
+      "host": "liquid.gsix.online",
+      "catalogStatus": "Toolkit",
+      "feedUrl": "https://lok-liquid.vercel.app/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "g6-live",
+      "name": "G6 Live",
+      "url": "https://live.gsix.online",
+      "host": "live.gsix.online",
+      "catalogStatus": "Prototype",
+      "feedUrl": "https://live.gsix.online/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    },
+    {
+      "appId": "coin-stories",
+      "name": "Coin Stories",
+      "url": "https://stories.gsix.online",
+      "host": "stories.gsix.online",
+      "catalogStatus": "Prototype",
+      "feedUrl": "https://stories.gsix.online/lok-updater.json",
+      "implementation": "pending",
+      "liveVerification": "not-verified"
+    }
+  ]
+}

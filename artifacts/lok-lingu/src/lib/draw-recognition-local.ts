@@ -66,19 +66,21 @@ const VENDOR_BASE = `${import.meta.env.BASE_URL ?? '/'}vendor/tesseract`.replace
 let cachedWorker: Worker | null = null;
 let cachedLang = '';
 let workerReady: Promise<Worker> | null = null;
+let requestedLang = '';
 
 async function getWorker(lang: string): Promise<Worker> {
   if (cachedWorker && cachedLang === lang) {
     return cachedWorker;
   }
   // New language — reset
-  if (workerReady && cachedLang !== lang) {
+  if (workerReady && requestedLang !== lang) {
     workerReady = null;
     cachedWorker?.terminate().catch(() => undefined);
     cachedWorker = null;
   }
   if (!workerReady) {
-    workerReady = isVendored(lang, VENDOR_BASE).then((vendored) =>
+    requestedLang = lang;
+    const pending = isVendored(lang, VENDOR_BASE).then((vendored) =>
       createWorker(lang, 1, {
         workerPath: `${VENDOR_BASE}/worker.min.js`,
         corePath: VENDOR_BASE,
@@ -97,17 +99,24 @@ async function getWorker(lang: string): Promise<Worker> {
       // every drawing regardless of correctness. SINGLE_WORD matches what
       // the canvas actually contains.
       await w.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_WORD });
+      if (requestedLang !== lang || workerReady !== pending) {
+        await w.terminate();
+        throw new Error('Recognition language changed.');
+      }
       cachedWorker = w;
       cachedLang = lang;
       return w;
+    }).catch((error) => {
+      if (workerReady === pending) { workerReady = null; requestedLang = ''; }
+      throw error;
     });
+    workerReady = pending;
   }
   return workerReady;
 }
 
 // ── Image preprocessing ───────────────────────────────────────────────────────
-// The canvas uses a dark background with bright ink. Tesseract expects dark
-// text on a light background, so we threshold-invert the image.
+// snapshotStrokes already produces dark ink on a white background. Preserve polarity.
 function preprocessForOCR(dataUrl: string): Promise<HTMLCanvasElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -131,9 +140,8 @@ function preprocessForOCR(dataUrl: string): Promise<HTMLCanvasElement> {
       for (let i = 0; i < d.length; i += 4) {
         // Perceived lightness of the pixel
         const luma = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        // Bright pixels = ink (on dark bg) → render black
-        // Dark pixels = background → render white
-        const out = luma > 80 ? 0 : 255;
+        // Preserve dark ink and white background.
+        const out = luma < 128 ? 0 : 255;
         d[i] = out; d[i + 1] = out; d[i + 2] = out; d[i + 3] = 255;
       }
 
@@ -182,9 +190,14 @@ export async function recognizeDrawingLocal(
     preprocessForOCR(imageDataUrl),
   ]);
 
+  // The expanded vocabulary includes phrases and very long written
+  // cardinals. Single-word segmentation loses spaces or truncates these.
+  const mode = targetWord.length > 40 ? PSM.SINGLE_BLOCK : /\s/.test(targetWord) ? PSM.SINGLE_LINE : PSM.SINGLE_WORD;
+  await worker.setParameters({ tessedit_pageseg_mode: mode });
   const { data } = await worker.recognize(processedCanvas);
-  const recognized = data.text.trim().toLowerCase().replace(/[\s\n\r]+/g, '');
-  const target = targetWord.trim().toLowerCase();
+  const clean = (text: string) => text.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
+  const recognized = clean(data.text);
+  const target = clean(targetWord);
 
   if (!recognized) return 'REJECT';
   if (recognized === target) return 'ACCEPT';

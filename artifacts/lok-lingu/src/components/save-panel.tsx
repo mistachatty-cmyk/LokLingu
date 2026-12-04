@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { Download, Upload, CloudUpload, CloudDownload, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { downloadSave, readSaveFile, saveSizeBytes, describeSave, snapshot } from '@/lib/save-state';
-import { pushSave, pullSave, getLastSync, type CloudStatus } from '@/lib/cloud-save';
+import { downloadSave, readSaveFile, saveSizeBytes, describeSave, snapshot, hasRecoverySave, downloadRecoverySave } from '@/lib/save-state';
+import { cloudConfigured, pushSave, pullSave, getLastSync, type CloudStatus } from '@/lib/cloud-save';
 
 /**
  * "Keep your stuff."
@@ -91,6 +91,7 @@ export function SavePanel({ userId }: { userId: number | null }) {
             <Upload className="mr-1 h-3.5 w-3.5" /> Restore
           </Button>
         </div>
+        {hasRecoverySave() && <Button size="sm" variant="ghost" className="w-full text-xs" onClick={downloadRecoverySave}><Download className="mr-1 h-3.5 w-3.5"/> Download last-good backup</Button>}
         <input
           ref={fileRef}
           type="file"
@@ -106,7 +107,7 @@ export function SavePanel({ userId }: { userId: number | null }) {
           <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-2.5 space-y-2">
             <p className="flex items-start gap-1.5 text-[10px] leading-snug text-destructive">
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-              Restoring replaces everything on this device. Your current progress will be gone.
+              Restoring replaces progress on this device. A last-good backup will be saved first.
             </p>
             <div className="grid grid-cols-2 gap-2">
               <Button size="sm" variant="destructive" className="text-xs" onClick={() => doImport(confirmImport)}>
@@ -128,14 +129,13 @@ export function SavePanel({ userId }: { userId: number | null }) {
           </span>
         </div>
         <p className="text-[10px] leading-snug text-muted-foreground">
-          Syncs this same save to your account so it follows you between devices. Requires the
-          LokLingu API and database to be deployed.
+          Cloud sync will be enabled after verified GSix account ownership and conflict protection are implemented. Your local save and export remain available.
         </p>
         <div className="grid grid-cols-2 gap-2">
-          <Button size="sm" variant="outline" className="text-xs" onClick={doPush}>
+          <Button size="sm" variant="outline" className="text-xs" onClick={doPush} disabled={!cloudConfigured()}>
             <CloudUpload className="mr-1 h-3.5 w-3.5" /> Upload
           </Button>
-          <Button size="sm" variant="outline" className="text-xs" onClick={doPull}>
+          <Button size="sm" variant="outline" className="text-xs" onClick={doPull} disabled={!cloudConfigured()}>
             <CloudDownload className="mr-1 h-3.5 w-3.5" /> Download
           </Button>
         </div>
