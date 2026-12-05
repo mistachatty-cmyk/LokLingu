@@ -60,11 +60,11 @@ export default function PhraseMissions(){
  <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary"><Map size={16}/> LokLingu · guided journeys</p>
  <h1 className="mt-2 text-3xl font-black">Conversation Missions</h1>
  <p className="mt-2 text-sm text-muted-foreground">Step into eight everyday scenes. Choose the right phrase in your language and see the story move forward.</p>
- <p className="mt-3 text-xs text-muted-foreground">English situations scaffold target-language response recognition. Spanish, French and Japanese also have native-language NPC lines with optional English reveal. These are guided practice scenes, not a fluency assessment. Recognition does not raise written mastery. Native-language review pending.</p>
+ <p className="mt-3 text-xs text-muted-foreground">English situations scaffold target-language response recognition. Seven languages also have native-language NPC lines with optional English reveal. These are guided practice scenes, not a fluency assessment. Recognition does not raise written mastery. Native-language review pending.</p>
  </header>
  {!mission?<section className="space-y-4">
  <label className="block text-xs font-bold">Learning language<select className="mt-1 w-full min-h-12 rounded-xl border bg-background p-3 text-base" value={language} onChange={e=>{stop();setLanguage(e.target.value);try{localStorage.setItem('lok-lingu-lang',e.target.value);}catch{}}}>{FALLBACK_LANGUAGES.map(l=><option key={l.code} value={l.code}>{l.name}</option>)}</select></label>
- <p className="text-xs text-muted-foreground">{DIALOGUE_LANGUAGES.includes(language as typeof DIALOGUE_LANGUAGES[number])?'Native NPC dialogue available in all eight scenes.':'Guided English situations with native-language responses.'}</p>
+ <p className="text-xs text-muted-foreground">{DIALOGUE_LANGUAGES.includes(language as typeof DIALOGUE_LANGUAGES[number])?'Native NPC dialogue available in all eight scenes (editorial draft).':'Guided English situations with native-language responses.'}</p>
  <div className="rounded-xl border bg-card p-3 flex items-center justify-between"><span className="font-bold">Mission passport</span><span className="text-sm font-mono">{done}/8 completed</span></div>
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{MISSIONS.map(m=>{const record:MissionRecord|undefined=records[language+':'+m.id];return <button key={m.id} onClick={()=>start(m)} className="text-left rounded-2xl border bg-card overflow-hidden hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary">
  <div className="aspect-[16/7] overflow-hidden"><MissionBackdrop scene={m.scene} label={m.title+' pixel scene'}/></div>

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Download, Upload, CloudUpload, CloudDownload, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { downloadSave, readSaveFile, saveSizeBytes, describeSave, snapshot, hasRecoverySave, downloadRecoverySave } from '@/lib/save-state';
+import { downloadSave, applySave, previewSaveFile, storageSnapshotAvailable, type SavePreview, saveSizeBytes, describeSave, snapshot, hasRecoverySave, downloadRecoverySave } from '@/lib/save-state';
 import { cloudConfigured, pushSave, pullSave, getLastSync, type CloudStatus } from '@/lib/cloud-save';
 
 /**
@@ -19,14 +19,16 @@ export function SavePanel({ userId }: { userId: number | null }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [cloud, setCloud] = useState<CloudStatus>({ kind: 'idle' });
-  const [confirmImport, setConfirmImport] = useState<File | null>(null);
+  const [confirmImport, setConfirmImport] = useState<Extract<SavePreview,{ok:true}> | null>(null);
+  const [checking,setChecking]=useState(false);
 
   const size = saveSizeBytes();
+  const storageReady = storageSnapshotAvailable();
   const lastSync = getLastSync();
 
-  const doImport = async (file: File) => {
+  const doImport = (preview: Extract<SavePreview,{ok:true}>) => {
     setConfirmImport(null);
-    const result = await readSaveFile(file);
+    const result = applySave(preview.save);
     if (result.ok) {
       setMsg({ text: `Restored ${result.keys} entries. Reloading…`, ok: true });
       // A reload is the only way to be sure every hook re-reads storage.
@@ -76,16 +78,17 @@ export function SavePanel({ userId }: { userId: number | null }) {
           </span>
         </div>
         <p className="text-[10px] leading-snug text-muted-foreground">
-          {describeSave(snapshot())}
+          {storageReady ? describeSave(snapshot()) : "Storage could not be read completely. Export and restore are paused to protect your progress."}
         </p>
         <div className="grid grid-cols-2 gap-2">
-          <Button size="sm" variant="outline" className="text-xs" onClick={() => downloadSave()}>
+          <Button size="sm" variant="outline" className="text-xs" disabled={!storageReady || checking} onClick={() => { if(!downloadSave())setMsg({text:"Could not read the complete save.",ok:false}); }}>
             <Download className="mr-1 h-3.5 w-3.5" /> Download
           </Button>
           <Button
             size="sm"
             variant="outline"
             className="text-xs"
+            disabled={checking || !storageReady}
             onClick={() => fileRef.current?.click()}
           >
             <Upload className="mr-1 h-3.5 w-3.5" /> Restore
@@ -97,18 +100,24 @@ export function SavePanel({ userId }: { userId: number | null }) {
           type="file"
           accept="application/json,.json"
           className="hidden"
-          onChange={(e) => {
+          onChange={async (e) => {
             const f = e.target.files?.[0];
             e.target.value = '';
-            if (f) setConfirmImport(f);
+            if (!f)return;
+            setChecking(true);setConfirmImport(null);setMsg(null);
+            const preview=await previewSaveFile(f);
+            setChecking(false);
+            if(preview.ok)setConfirmImport(preview);else setMsg({text:preview.reason,ok:false});
           }}
         />
+        {checking && <p role="status" className="text-xs">Reading save file…</p>}
         {confirmImport && (
           <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-2.5 space-y-2">
             <p className="flex items-start gap-1.5 text-[10px] leading-snug text-destructive">
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
               Restoring replaces progress on this device. A last-good backup will be saved first.
             </p>
+            <p className="text-xs break-words"><strong>Incoming:</strong> {confirmImport.summary} · {confirmImport.keys} entries</p>
             <div className="grid grid-cols-2 gap-2">
               <Button size="sm" variant="destructive" className="text-xs" onClick={() => doImport(confirmImport)}>
                 Replace
@@ -149,7 +158,7 @@ export function SavePanel({ userId }: { userId: number | null }) {
       </div>
 
       {msg && (
-        <p className={`text-[10px] leading-snug ${msg.ok ? 'text-emerald-400' : 'text-destructive'}`}>
+        <p role="status" className={`text-[10px] leading-snug ${msg.ok ? 'text-emerald-400' : 'text-destructive'}`}>
           {msg.text}
         </p>
       )}

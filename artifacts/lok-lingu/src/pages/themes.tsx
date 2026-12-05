@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
+import {Link} from 'wouter';
 import { useTheme } from '../hooks/use-theme';
-import { Check, Flame, Lock, Star, Zap, Sparkles, Globe, Coins, Heart, SkipForward } from 'lucide-react';
+import { Palette, Check, Flame, Lock, Star, Zap, Sparkles, Globe, Coins, Heart, SkipForward } from 'lucide-react';
 import { useEconomy } from '@/hooks/use-economy';
 import { purchaseStack, spendTokens, STACK_SKUS, type StackKind, type StackSku } from '@/lib/economy';
 import { useTokenSkin } from '@/hooks/use-token-skin';
@@ -1294,6 +1295,7 @@ export default function Themes() {
 
   return (
     <div className="p-5 space-y-8 pt-10 pb-28">
+      <Link href="/pal-studio" className="flex min-h-12 items-center gap-3 rounded-xl border border-primary/40 bg-primary/10 px-4 font-bold text-sm"><Palette size={18}/> Pal Studio · unlock four new palettes</Link>
       <div className="space-y-1">
         <h1 className="text-3xl font-black tracking-tighter uppercase">Shop</h1>
         <p className="text-muted-foreground text-sm">

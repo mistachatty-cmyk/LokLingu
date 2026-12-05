@@ -55,3 +55,6 @@ Keep the same-origin pin in the collector and omit credentials. The hub's own re
 - Server-render test: candidate history plus all 19 Arcade entries.
 - TypeScript and local production build; existing build chunk-size advisory remains. The app's build script validates its manifest first.
 - Full interactive browser/iPhone 17 Pro checks and real deployed endpoint checks are outstanding. Local Chromium is missing its executable.
+
+### Verified reference release — December 4
+LokLingu production revision 11 is READY on https://lingu.gsix.online. Canonical public update manifest returned revision 11, published; service worker and selected route checks passed. Registry reflects this observed release, not the pending revision 12. The other 18 catalog entries still require independent verification and rollout. A same-revision, same-build transition from candidate to published is accepted; published history cannot regress to a candidate.

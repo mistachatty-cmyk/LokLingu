@@ -1,7 +1,7 @@
 import {readdirSync,readFileSync,writeFileSync,statSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-export const OFFLINE_ROUTES=['','game','draw','phrases','phrases/missions','study','study/deck','study/workspaces','updates','numbers','numbers/everyday','numbers/decimals','numbers/listen','adventures','vault','rush','leaderboard','stats','themes','celebrations','explore','inventory','roadmap','journal','library','loksets','canvas-design','onboarding','settings','integrations'];
+export const OFFLINE_ROUTES=['','game','draw','phrases','phrases/missions','study','study/deck','study/workspaces','updates','numbers','numbers/everyday','numbers/decimals','numbers/listen','adventures','vault','rush','leaderboard','stats','themes','pal-studio','celebrations','explore','inventory','roadmap','journal','library','loksets','canvas-design','onboarding','settings','integrations'];
 const common=['index.html','manifest.json','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png','audio-processor.js'];
 export function generateOfflineWorker(directory){
  const files=[...common,...readdirSync(join(directory,'assets'),{recursive:true}).filter(f=>/\.(js|css|woff2?|ttf|svg|png|webp|jpg|jpeg|json|mp3|ogg)$/i.test(f)).map(f=>'assets/'+f)].sort();

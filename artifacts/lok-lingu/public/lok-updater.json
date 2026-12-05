@@ -2,15 +2,52 @@
   "schemaVersion": 1,
   "appId": "loklingu",
   "appName": "LokLingu",
-  "revision": 11,
-  "buildId": "learning-expansion-2026-12-04",
+  "revision": 12,
+  "buildId": "reliability-dialogue-2026-12-04",
   "releases": [
+    {
+      "id": "reliability-dialogue-2026-12-04",
+      "date": "2026-12-04",
+      "status": "candidate",
+      "title": "Pal Studio, palettes and reliability",
+      "summary": "Four illustrated learning pals, four expressive palettes and three earnable animated token skins, plus stronger saves, offline checks and expanded NPC dialogue.",
+      "items": [
+        {
+          "kind": "feature",
+          "text": "Pal Studio: tap to play with four original illustrated mascots, preview and equip four new palettes, and unlock pals by accepted-answer milestones."
+        },
+        {
+          "kind": "feature",
+          "text": "Three earned token skins: Jade Shard, Peach Comet and Amber Orbit. Cosmetic animation only; reduced-motion support and no extra token payouts."
+        },
+        {
+          "kind": "fix",
+          "text": "Portable saves are inspected before replacement; incomplete storage reads, oversized files and invalid namespaces cannot overwrite existing progress."
+        },
+        {
+          "kind": "fix",
+          "text": "Offline readiness now checks actual cached files, detecting evicted or incomplete lesson caches and identifying the intended worker during updates."
+        },
+        {
+          "kind": "fix",
+          "text": "Waitlist provider requests are time-bounded; invalid phone content is rejected and a single successful provider can complete the request."
+        },
+        {
+          "kind": "content",
+          "text": "168 draft native NPC lines across seven languages: Spanish, French, Japanese, German, Italian, Portuguese and Mandarin Chinese."
+        },
+        {
+          "kind": "system",
+          "text": "Lok Updater retains the confirmed revision 11 production history alongside this new candidate."
+        }
+      ]
+    },
     {
       "id": "learning-expansion-2026-12-04",
       "date": "2026-12-04",
-      "status": "candidate",
+      "status": "published",
       "title": "The language arcade expands",
-      "summary": "Prepared for the next approved release; not yet confirmed live.",
+      "summary": "The consolidated learning arcade release. Core learning remains free; native-language and device coverage limits are documented in the app.",
       "items": [
         {
           "kind": "content",

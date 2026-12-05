@@ -170,10 +170,15 @@ export function setEquippedCompanion(companionId: string | null): void {
 
 // Companion milestones: at-threshold pairs (sorted by words)
 export const COMPANION_MILESTONES: { at: number; id: string }[] = [
+  { at: 5, id: 'nini' },
   { at: 10, id: 'wren' },
+  { at: 15, id: 'pebble' },
   { at: 25, id: 'sparrow' },
   { at: 50, id: 'otter' },
+  { at: 75, id: 'miso' },
+  { at: 150, id: 'orbit' },
   { at: 250, id: 'fox' },
+  { at: 350, id: 'glimmer' },
   { at: 500, id: 'crane' },
   { at: 1000, id: 'wolf' },
   { at: 2500, id: 'tiger' },
@@ -209,7 +214,7 @@ export function payReearnBonuses(
 ): void {
   if (prestige <= 0) return;
   for (const { at, id } of COMPANION_MILESTONES) {
-    if (cycleWords < at) continue;
+    if (cycleWords < at || ['nini','pebble','miso','orbit','glimmer'].includes(id)) continue;
     if (!getCompanionUnlocked(id)) continue; // first-time unlock, not a re-earn
     const flagKey = `${STORAGE_REEARN_PREFIX}${prestige}-${id}`;
     if (localStorage.getItem(flagKey) === 'true') continue;

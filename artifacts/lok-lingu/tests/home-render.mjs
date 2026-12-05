@@ -13,6 +13,6 @@ try{
  const {catalogLanguageTotal,catalogWordCount}=await server.ssrLoadModule('/src/lib/catalog-metadata.ts');
  const client=new QueryClient();
  const markup=renderToStaticMarkup(React.createElement(QueryClientProvider,{client},React.createElement(Router,{ssrPath:'/'},React.createElement(LokUpdaterProvider,null,React.createElement(Home)))));
- for(const label of ['Learning modes','Voice','Draw','Classic','Studio','Number Lab','Study Desk','Phrasebook','Lok Updater',catalogLanguageTotal('es')+' entries',catalogWordCount('es','verbs')+' entries','Endless counting'])assert.ok(markup.includes(label),label);
+ for(const label of ['Learning modes','Voice','Draw','Classic','Studio','Number Lab','Study Desk','Phrasebook','Lok Updater','Pal Studio',catalogLanguageTotal('es')+' entries',catalogWordCount('es','verbs')+' entries','Endless counting'])assert.ok(markup.includes(label),label);
  console.log('PASS: home renders current counts, learning modes, Classic/Studio, and tool links using lightweight metadata.');
 }finally{await server.close();}

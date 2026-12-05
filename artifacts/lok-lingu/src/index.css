@@ -4266,3 +4266,100 @@
     background-color: hsl(270 45% 35% / 0.13);
   }
 }
+
+/* Pal Studio — independently selectable, high-contrast arcade palettes. */
+:root.theme-jade-tide {
+  --background: 192 64% 8%;
+  --foreground: 161 100% 93%;
+  --card: 192 56% 14%;
+  --card-foreground: 161 100% 93%;
+  --popover: 192 56% 14%;
+  --popover-foreground: 161 100% 93%;
+  --primary: 170 75% 68%;
+  --primary-foreground: 192 64% 8%;
+  --secondary: 71 79% 78%;
+  --secondary-foreground: 192 64% 8%;
+  --muted: 192 56% 14%;
+  --muted-foreground: 161 100% 93%;
+  --accent: 192 56% 14%;
+  --accent-foreground: 161 100% 93%;
+  --ring: 170 75% 68%;
+  --border: 170 75% 68%;
+  --input: 192 56% 14%;
+  --card-border: 170 75% 68%;
+  --popover-border: 170 75% 68%;
+  --word-color: #71ebd6; --word-glow: 0 0 14px #71ebd660; --theme-tier: D;
+}
+:root.theme-peach-radio {
+  --background: 284 31% 12%;
+  --foreground: 26 100% 95%;
+  --card: 302 27% 18%;
+  --card-foreground: 26 100% 95%;
+  --popover: 302 27% 18%;
+  --popover-foreground: 26 100% 95%;
+  --primary: 21 100% 79%;
+  --primary-foreground: 284 31% 12%;
+  --secondary: 331 100% 78%;
+  --secondary-foreground: 284 31% 12%;
+  --muted: 302 27% 18%;
+  --muted-foreground: 26 100% 95%;
+  --accent: 302 27% 18%;
+  --accent-foreground: 26 100% 95%;
+  --ring: 21 100% 79%;
+  --border: 21 100% 79%;
+  --input: 302 27% 18%;
+  --card-border: 21 100% 79%;
+  --popover-border: 21 100% 79%;
+  --word-color: #ffb993; --word-glow: 0 0 14px #ffb99360; --theme-tier: D;
+}
+:root.theme-ultraviolet-garden {
+  --background: 231 44% 13%;
+  --foreground: 251 100% 96%;
+  --card: 230 33% 22%;
+  --card-foreground: 251 100% 96%;
+  --popover: 230 33% 22%;
+  --popover-foreground: 251 100% 96%;
+  --primary: 239 100% 86%;
+  --primary-foreground: 231 44% 13%;
+  --secondary: 151 71% 72%;
+  --secondary-foreground: 231 44% 13%;
+  --muted: 230 33% 22%;
+  --muted-foreground: 251 100% 96%;
+  --accent: 230 33% 22%;
+  --accent-foreground: 251 100% 96%;
+  --ring: 239 100% 86%;
+  --border: 239 100% 86%;
+  --input: 230 33% 22%;
+  --card-border: 239 100% 86%;
+  --popover-border: 239 100% 86%;
+  --word-color: #b9baff; --word-glow: 0 0 14px #b9baff60; --theme-tier: D;
+}
+:root.theme-amber-orbit {
+  --background: 30 27% 10%;
+  --foreground: 41 100% 92%;
+  --card: 35 34% 17%;
+  --card-foreground: 41 100% 92%;
+  --popover: 35 34% 17%;
+  --popover-foreground: 41 100% 92%;
+  --primary: 40 100% 75%;
+  --primary-foreground: 30 27% 10%;
+  --secondary: 192 100% 75%;
+  --secondary-foreground: 30 27% 10%;
+  --muted: 35 34% 17%;
+  --muted-foreground: 41 100% 92%;
+  --accent: 35 34% 17%;
+  --accent-foreground: 41 100% 92%;
+  --ring: 40 100% 75%;
+  --border: 40 100% 75%;
+  --input: 35 34% 17%;
+  --card-border: 40 100% 75%;
+  --popover-border: 40 100% 75%;
+  --word-color: #ffd47f; --word-glow: 0 0 14px #ffd47f60; --theme-tier: D;
+}
+
+.pal-bounce { transform-origin: 50% 88%; animation: pal-hop .54s cubic-bezier(.2,.7,.35,1); }
+@keyframes pal-hop { 0% {transform:scale(1)} 25% {transform:translateY(5px) scale(1.12,.87)} 60% {transform:translateY(-15px) scale(.94,1.10)} 85% {transform:translateY(2px) scale(1.05,.96)} 100% {transform:scale(1)} }
+.pal-spark-burst { position:absolute; inset:0; pointer-events:none; }
+.pal-spark-burst i { position:absolute; width:8px; height:8px; border-radius:2px; top:48%; left:48%; opacity:0; animation:pal-spark .6s ease-out both; }
+@keyframes pal-spark { 0% {opacity:0;transform:rotate(var(--angle)) translateX(18px) rotate(45deg)} 25% {opacity:1} 100% {opacity:0;transform:rotate(var(--angle)) translateX(88px) rotate(135deg)} }
+@media(prefers-reduced-motion: reduce){.pal-bounce,.pal-spark-burst i{animation:none!important}.pal-spark-burst{display:none}}

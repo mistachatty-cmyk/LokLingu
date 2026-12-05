@@ -90,8 +90,9 @@
       "host": "lingu.gsix.online",
       "catalogStatus": "Playable now",
       "feedUrl": "https://lingu.gsix.online/lok-updater.json",
-      "implementation": "local-implementation",
-      "liveVerification": "not-verified"
+      "implementation": "deployed",
+      "liveVerification": "verified-2026-12-04",
+      "verifiedRevision": 11
     },
     {
       "appId": "runesite",

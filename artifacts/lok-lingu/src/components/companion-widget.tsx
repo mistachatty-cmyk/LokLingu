@@ -1,8 +1,10 @@
-import { useState, useCallback, useMemo, useEffect } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { EyeOff } from 'lucide-react';
 import { getEquippedCompanion } from '@/hooks/use-celebration';
 import { TOTAL_MILESTONES, LOK_COMPANIONS } from '@/lib/roadmap';
+import {PalArt} from './pal-art';
+import {STUDIO_PALS} from '@/lib/pal-studio';
 import { companionQuips, getCompanionKit } from '@/lib/companions';
 
 /** Robot's compliment fires from the correct-answer handler in game.tsx/
@@ -47,6 +49,11 @@ export function CompanionWidget({
 }) {
   const [equippedId] = useState(() => getEquippedCompanion());
   const [visible, setVisible] = useState(true);
+  const [tap,setTap]=useState(0);
+  const timer=useRef<number|undefined>(undefined);
+  const reduced=useReducedMotion();
+  const studioPal=STUDIO_PALS.find(p=>p.id===equippedId);
+  useEffect(()=>()=>window.clearTimeout(timer.current),[]);
   const [quip, setQuip] = useState<string | null>(null);
 
   const glyph = useMemo(() => (equippedId ? companionGlyph(equippedId) : null), [equippedId]);
@@ -56,7 +63,9 @@ export function CompanionWidget({
     if (!equippedId) return;
     const pool = companionQuips(equippedId);
     setQuip(pool[Math.floor(Math.random() * pool.length)]);
-    window.setTimeout(() => setQuip(null), 2200);
+    setTap(t=>t+1);
+    window.clearTimeout(timer.current);
+    timer.current=window.setTimeout(() => setQuip(null), 2200);
   }, [equippedId]);
 
   // Robot: an automatic compliment after a correct answer, distinct from
@@ -100,7 +109,7 @@ export function CompanionWidget({
             initial={{ opacity: 0, y: 6, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.9 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: reduced ? 0 : 0.2 }}
             className="absolute bottom-full mb-2 max-w-[10rem] rounded-xl border border-border bg-card px-3 py-2 text-[11px] font-medium leading-snug shadow-lg"
           >
             {quip}
@@ -120,7 +129,7 @@ export function CompanionWidget({
           }
           className="flex h-14 w-14 items-center justify-center rounded-full border border-foreground/15 bg-background/70 text-2xl leading-none backdrop-blur transition-all duration-300 hover:border-primary active:scale-95"
         >
-          <span aria-hidden>{glyph}</span>
+          {studioPal?<PalArt pal={studioPal} className="w-12 h-12 pal-bounce" key={tap}/>:<span aria-hidden>{glyph}</span>}
         </button>
         <button
           type="button"
@@ -140,7 +149,7 @@ export function CompanionWidget({
           ))}
         </div>
       )}
-      <span className="text-[9px] uppercase tracking-[0.2em] opacity-75">Buddy</span>
+      <span className="text-[9px] uppercase tracking-[0.2em] opacity-75">{studioPal?.name??"Buddy"}</span>
     </div>
   );
 }

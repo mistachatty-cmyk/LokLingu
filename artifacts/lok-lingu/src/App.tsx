@@ -23,6 +23,7 @@ const Game = lazy(() => import('./pages/game'));
 const Draw = lazy(() => import('./pages/draw'));
 const Leaderboard = lazy(() => import('./pages/leaderboard'));
 const Stats = lazy(() => import('./pages/stats'));
+const PalStudio = lazy(() => import('./pages/pal-studio'));
 const Themes = lazy(() => import('./pages/themes'));
 const Celebrations = lazy(() => import('./pages/celebrations'));
 const Explore = lazy(() => import('./pages/explore'));
@@ -93,6 +94,7 @@ function Router() {
         <Route path="/rush">{() => <RecallPage key="rush" rush />}</Route>
         <Route path="/leaderboard" component={Leaderboard} />
         <Route path="/stats" component={Stats} />
+        <Route path="/pal-studio" component={PalStudio} />
         <Route path="/themes" component={Themes} />
         <Route path="/celebrations" component={Celebrations} />
         <Route path="/explore" component={Explore} />

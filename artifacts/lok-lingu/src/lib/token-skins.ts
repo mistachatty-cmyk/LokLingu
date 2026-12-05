@@ -88,6 +88,10 @@ export const TOKEN_SKINS: TokenSkin[] = [
     motion: 'rise',
     duration: 0.65,
   },
+  {id:'jade-shard',name:'Jade Shard',blurb:'Earn a small sea-glass burst at level 5.',category:'symbolic',cost:0,unlockLevel:5,glyph:'💎',scale:1,motion:'burst',particles:6,duration:.72,halo:'radial-gradient(circle,#71ebd680,transparent 70%)'},
+  {id:'peach-comet',name:'Peach Comet',blurb:'A warm star that arcs down at level 12.',category:'symbolic',cost:0,unlockLevel:12,glyph:'🌟',scale:1.1,motion:'fall',duration:.85,halo:'radial-gradient(circle,#ffb99380,transparent 70%)'},
+  {id:'orbit-amber',name:'Amber Orbit',blurb:'Pocket-sized planets celebrate each accepted answer. Level 20.',category:'symbolic',cost:0,unlockLevel:20,glyph:'🪐',scale:1.1,motion:'burst',particles:8,duration:.9,halo:'radial-gradient(circle,#ffd47f80,transparent 70%)'},
+
   {
     id: 'aurora',
     name: 'Aurora Glow',

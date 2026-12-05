@@ -51,3 +51,17 @@ Validation: Frontend 58/58 tests, ten server-render scripts plus simulated conse
 - Waitlist input boundary hardened; provider failures no longer expose provider response bodies and partial successes are handled. No live email/SMS submission was made during testing.
 - Source updater revision 11 is a candidate; the intentional production build marks this revision published. Keep automatic Git deployments disabled. Verify the production domain, revision and asset availability after manual release.
 - Remaining launch gates: actual touch/microphone/OCR and service-worker upgrade tests on devices, native review, verified shared account/entitlement and checkout work, live guest telemetry validation with consent, and independent GSix Arcade updater rollouts.
+
+### Chapter 15 — next consolidated release candidate
+Revision 11 was successfully published and verified in production on December 4. Revision 12 includes safer save inspection/restore, actual offline cache completeness checks, waitlist provider boundaries, and 168 draft native NPC lines across seven languages. Original learning content, Voice/Draw Classic, local progress, and core free learning are preserved. No database, payment, third-party delivery or cross-app rollout changes.
+
+#### Device/editorial acceptance matrix
+| Gate | Reproducible check | Evidence |
+| --- | --- | --- |
+| iPhone 17 Pro Safari / installed app | 402-ish CSS width, portrait/landscape; Voice permissions accepted/denied/revoked, mic interruption and typed fallback; Draw touch undo/clear, OCR failures; zoom/RTL; offline route entry and update only after session | Physical device pending |
+| Android Chrome | Same Voice and Draw checks, tab interruption and permission recovery; home-screen install, network loss, worker cache eviction | Physical device pending |
+| Desktop Chromium | Run existing `tests/world-browser.mjs`, `tests/number-library-browser.mjs`, new `tests/offline-browser.mjs` after build; no external writes | Browser executable missing in current environment; VM and SSR tests only |
+| Save restore | Select malformed/oversize file, valid preview, cancel then confirm; compare progress and unrelated storage; export/recovery file | Automated read failure, validation and rollback tests; actual file picker test pending |
+| Native content | Review per-language glossary export; native speaker checks meaning, spelling, register, script, duplicates, useful contexts and all numeral ranges, then record reviewer/source and migration for word-key history | Draft content only; not certified |
+| Identity and payments | GSix authenticated stable subject, verified ownership, RLS/access denial, conflict-aware sync, idempotent checkout and restoration, sandbox tests | Separate shared-service work; not enabled |
+| GSix Arcade updater | Per-app repository integration, direct JSON/MIME/CORS, candidate exclusion, live verification, hub catalog integration | LokLingu revision 11 verified; 18 remain unverified |

@@ -1,3 +1,4 @@
+import { STUDIO_PALS } from './pal-studio';
 /* ------------------------------------------------------------------
    CompanionKit — one table drives every companion's in-game presence.
 
@@ -210,6 +211,7 @@ export function currentStreakMultiplier(
 }
 
 export const COMPANION_KITS: CompanionKit[] = [
+  ...STUDIO_PALS.map(p => ({id:p.id,name:p.name,glowOnStreak:true,copy:{quips:[p.quip,"Keep going at your own pace.","Another little victory!"]}})),
   {
     id: 'nini',
     name: 'NiNi the Sloth',

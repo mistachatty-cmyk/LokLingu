@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STUDIO_PALETTES, studioPaletteUnlocked, studioTotalWords, type StudioPaletteId } from '../lib/pal-studio';
 
 export type Theme =
   // Category A – General
@@ -119,7 +120,8 @@ export type Theme =
   | 'theme-crystalline'
   | 'theme-prism-break'
   | 'theme-shadowrealm'
-  | 'theme-neon-deity';
+  | 'theme-neon-deity'
+  | StudioPaletteId;
 
 export const ALL_THEMES = [
   'theme-baskin',
@@ -230,26 +232,32 @@ export const ALL_THEMES = [
   'theme-prism-break',
   'theme-shadowrealm',
   'theme-neon-deity',
+  ...STUDIO_PALETTES.map(p=>p.id),
 ] as const;
 
+const THEME_EVENT='lok-theme-updated';
+function readTheme():Theme{
+  try{const value=localStorage.getItem('lok-lingu-theme') as Theme;
+    return ALL_THEMES.includes(value)&&studioPaletteUnlocked(value,studioTotalWords())?value:'theme-baskin';
+  }catch{return 'theme-baskin';}
+}
 export function useTheme() {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    return (localStorage.getItem('lok-lingu-theme') as Theme) || 'theme-baskin';
-  });
-
-  const setTheme = (t: Theme) => {
+  const [theme,setThemeState]=useState<Theme>(readTheme);
+  const setTheme=(t:Theme)=>{
+    if(!ALL_THEMES.includes(t)||!studioPaletteUnlocked(t,studioTotalWords()))return;
+    try{localStorage.setItem('lok-lingu-theme',t);}catch{return;}
     setThemeState(t);
-    const root = window.document.documentElement;
-    ALL_THEMES.forEach((cls) => root.classList.remove(cls));
-    root.classList.add(t);
-    localStorage.setItem('lok-lingu-theme', t);
+    window.dispatchEvent(new Event(THEME_EVENT));
   };
-
-  useEffect(() => {
-    const root = window.document.documentElement;
-    ALL_THEMES.forEach((cls) => root.classList.remove(cls));
+  useEffect(()=>{
+    const onChange=()=>setThemeState(readTheme());
+    window.addEventListener(THEME_EVENT,onChange);window.addEventListener('storage',onChange);
+    return()=>{window.removeEventListener(THEME_EVENT,onChange);window.removeEventListener('storage',onChange);};
+  },[]);
+  useEffect(()=>{
+    const root=document.documentElement;
+    ALL_THEMES.forEach(cls=>root.classList.remove(cls));
     root.classList.add(theme);
-  }, [theme]);
-
-  return { theme, setTheme };
+  },[theme]);
+  return {theme,setTheme};
 }

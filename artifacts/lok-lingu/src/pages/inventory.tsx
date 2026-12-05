@@ -1,4 +1,4 @@
-import { useLocation } from 'wouter';
+import { Link,useLocation } from 'wouter';
 import { useTheme } from '@/hooks/use-theme';
 import { useCelebration } from '@/hooks/use-celebration';
 import { CELEBRATIONS } from '@/lib/celebrations';
@@ -77,6 +77,7 @@ export default function Inventory() {
         <div className="flex items-center gap-2">
           <Palette className="w-4 h-4 text-primary" />
           <h2 className="text-sm font-black uppercase tracking-widest">Themes</h2>
+          <Link href="/pal-studio" className="ml-auto text-xs font-bold text-primary min-h-11 flex items-center">Pal collection →</Link>
           <span className="text-[10px] text-muted-foreground font-mono">({ownedThemes.length})</span>
         </div>
         <div className="grid grid-cols-4 gap-2">

@@ -1,3 +1,4 @@
+import {EXTRA_DIALOGUE_LANGUAGES,extraDialogueRows} from './mission-dialogues-expansion.ts';
 // Original editorial draft dialogue prompts for the existing missions.
 // English situation scaffolding remains visible, and other languages keep
 // the full guided mission rather than displaying invented translations.
@@ -27,13 +28,21 @@ phrase-43|Hello! Nice to meet you.|¡Hola! Encantado de conocerte.|Salut ! Ravi 
 phrase-46|What do you like?|¿Qué te gusta?|Qu'est-ce que tu aimes ?|何が好きですか？
 phrase-47|It was nice talking to you.|Me ha gustado hablar contigo.|J'ai bien aimé parler avec toi.|お話できて楽しかったです。
 `.trim().split('\n');
-type Dialogue={english:string;es:string;fr:string;ja:string};
+type Dialogue={english:string;es:string;fr:string;ja:string;de?:string;it?:string;pt?:string;zh?:string};
 const dialogues=new Map<string,Dialogue>();
 for(const row of rows){const [id,english,es,fr,ja]=row.split('|');if(!id||!english||!es||!fr||!ja||dialogues.has(id)||row.split('|').length!==5)throw Error('Invalid mission dialogue row');dialogues.set(id,{english,es,fr,ja});}
-export const DIALOGUE_LANGUAGES=['es','fr','ja'] as const;
+const extraSeen=new Set<string>();
+for(const line of extraDialogueRows){
+ const [id,de,it,pt,zh]=line.split('|');const row=dialogues.get(id);
+ if(!row||extraSeen.has(id)||!de||!it||!pt||!zh||line.split('|').length!==5)throw Error('Invalid expanded dialogue row');
+ extraSeen.add(id);Object.assign(row,{de,it,pt,zh});
+}
+if(extraSeen.size!==dialogues.size)throw Error('Expanded dialogue coverage incomplete');
+export const DIALOGUE_LANGUAGES=['es','fr','ja',...EXTRA_DIALOGUE_LANGUAGES] as const;
 export function missionDialogue(id:string,language:string):{word:string;english:string}|undefined{
  if(!DIALOGUE_LANGUAGES.includes(language as typeof DIALOGUE_LANGUAGES[number]))return;
  const row=dialogues.get(id);
- if(row)return {word:row[language as typeof DIALOGUE_LANGUAGES[number]],english:row.english};
+ const word=row?.[language as typeof DIALOGUE_LANGUAGES[number]];
+ if(row&&word)return {word,english:row.english};
  return undefined;
 }

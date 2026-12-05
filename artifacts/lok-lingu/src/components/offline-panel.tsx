@@ -2,13 +2,13 @@ import {useEffect,useState} from 'react';
 import {WifiOff,RefreshCw} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {applyOfflineUpdate,getOfflineRegistration,offlineState,type OfflineState} from '@/lib/offline-install';
-const messages:Record<OfflineState,string>={unsupported:'Offline installation is not supported by this browser.',preparing:'Preparing the local lesson shell…',ready:'Offline learning shell ready on this device.', 'update-ready':'New offline shell downloaded. Apply when you finish practicing.',unavailable:'Offline shell not ready. Open the hosted app while connected and check again.'};
+const messages:Record<OfflineState,string>={unsupported:'Offline installation is not supported by this browser.',preparing:'Preparing the local lesson shell…',ready:'Offline learning shell ready on this device.', 'update-ready':'New offline shell downloaded. Apply when you finish practicing.',unavailable:'Offline shell not verified. Keep a portable save and check again while connected.'};
 export function OfflinePanel(){
  const [state,setState]=useState<OfflineState>('preparing');
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState('');
  async function refresh(){setState(await offlineState());}
- useEffect(()=>{void refresh();const id=window.setInterval(()=>void refresh(),2500);return()=>window.clearInterval(id);},[]);
+ useEffect(()=>{void refresh();const id=window.setInterval(()=>void refresh(),10000);return()=>window.clearInterval(id);},[]);
  async function check(){setBusy(true);setNotice('');try{const reg=await getOfflineRegistration();await reg?.update();await refresh();}catch{setNotice('Update check unavailable. Your current learning shell is unchanged.');}finally{setBusy(false);}}
  async function activate(){setBusy(true);if(await applyOfflineUpdate())window.location.reload();else{setNotice('Could not switch builds. Try again after saving your practice.');setBusy(false);}}
  return <section className="rounded-2xl border bg-card p-4 space-y-3">

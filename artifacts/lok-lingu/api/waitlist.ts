@@ -38,6 +38,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Loose on purpose: accepts "+1 555-123-4567", "(555) 123 4567", etc.
 // Just enough digits to be a real number, not a format validator.
 const PHONE_DIGITS_RE = /\d/g;
+const PHONE_FORMAT_RE = /^\+?[0-9 ()\-.]+$/;
+const PROVIDER_TIMEOUT_MS = 7000;
 
 function base64url(input: Buffer): string {
   return input.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -51,6 +53,7 @@ async function sendNotifyEmail(email: string, phone: string | null): Promise<boo
   const from = process.env.RESEND_FROM || 'Lok Lingu <onboarding@resend.dev>';
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       from,
@@ -97,6 +100,7 @@ async function appendToSheet(email: string, phone: string | null): Promise<boole
 
   const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
@@ -114,6 +118,7 @@ async function appendToSheet(email: string, phone: string | null): Promise<boole
     `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(range)}:append?valueInputOption=RAW`,
     {
       method: 'POST',
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ values: [[new Date().toISOString(), email, phone ?? '']] }),
     },
@@ -146,7 +151,7 @@ export default async function handler(req: { method?: string; body?: unknown }, 
     return res.status(400).json({ error: 'invalid_email' });
   }
   const phoneDigits = phoneRaw.match(PHONE_DIGITS_RE)?.length ?? 0;
-  if (phoneRaw && (phoneRaw.length>40||phoneDigits < 7||phoneDigits>15)) {
+  if (phoneRaw && (phoneRaw.length>40||phoneDigits < 7||phoneDigits>15||!PHONE_FORMAT_RE.test(phoneRaw))) {
     return res.status(400).json({ error: 'invalid_phone' });
   }
   const phone = phoneRaw || null;

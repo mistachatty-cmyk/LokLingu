@@ -607,6 +607,8 @@ export default function Home() {
             setLocation(route);
           }} unsupported={speechUnsupported} />
 
+          <button type="button" onClick={()=>setLocation('/pal-studio')} className="group w-full flex items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-card p-3 text-left transition-transform motion-safe:active:scale-[0.98]"><span className="text-2xl" aria-hidden>🪐</span><span className="flex-1 min-w-0"><span className="block text-sm font-black">Pal Studio</span><span className="block text-[11px] text-muted-foreground">Collect pals · play · unlock palettes</span></span><span className="rounded-full bg-primary/15 px-2 py-1 text-[10px] font-bold text-primary">NEW</span></button>
+
           <ExperiencePicker mode={mode} value={mode === 'voice' ? voiceExperience : drawExperience}
             onChange={(value) => {
               setExperience(mode, value);

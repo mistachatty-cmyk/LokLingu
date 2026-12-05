@@ -31,7 +31,17 @@ self.addEventListener('activate',event=>{
 });
 self.addEventListener('message',event=>{
   if(event.data?.type==='LOK_OFFLINE_ACTIVATE')event.waitUntil(self.skipWaiting());
-  if(event.data?.type==='LOK_OFFLINE_STATUS')event.ports?.[0]?.postMessage({ready:true,build:BUILD_ID,assets:ASSET_PATHS.length});
+  if(event.data?.type==='LOK_OFFLINE_STATUS'&&event.ports?.[0]){
+    event.waitUntil((async()=>{
+      let present=0;
+      try{
+        const cache=await caches.open(SHELL);
+        const urls=new Set((await cache.keys()).map(r=>r.url));
+        present=ASSET_PATHS.filter(p=>urls.has(new URL(p,ROOT).href)).length;
+      }catch{}
+      event.ports[0].postMessage({ready:present===ASSET_PATHS.length,build:BUILD_ID,assets:ASSET_PATHS.length,present});
+    })());
+  }
 });
 self.addEventListener('fetch',event=>{
   const request=event.request;

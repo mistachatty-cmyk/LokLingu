@@ -42,7 +42,11 @@ export function orderedReleases(feed: UpdateFeed): Release[] {
   return [...feed.releases].sort((a,b) => b.date.localeCompare(a.date));
 }
 export function selectFeed(current: UpdateFeed, incoming: UpdateFeed): UpdateFeed {
-  return current.appId === incoming.appId && incoming.revision > current.revision ? incoming : current;
+  if(current.appId!==incoming.appId)return current;
+  if(incoming.revision>current.revision)return incoming;
+  // A confirmed publication of the exact same build may replace its candidate.
+  if(incoming.revision===current.revision&&incoming.buildId===current.buildId&&current.releases.find(r=>r.id===current.buildId)?.status==='candidate'&&incoming.releases.find(r=>r.id===incoming.buildId)?.status==='published')return incoming;
+  return current;
 }
 export function availableRelease(installed: UpdateFeed, remote: UpdateFeed): Release | undefined {
   if (installed.appId !== remote.appId || installed.buildId === remote.buildId || remote.revision <= installed.revision) return;
