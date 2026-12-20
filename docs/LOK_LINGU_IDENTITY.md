@@ -32,3 +32,9 @@ Next: blink and keyhole pulse (anime.js, respect prefers-reduced-motion), launch
 - Ran the real app (vite dev) in headless Chrome at phone size: home, onboarding welcome and 404 render the mark in the active theme color with no app errors. Not yet seen on the iPhone itself.
 - Hub card and launch transition live in other repos (Gsixhub apps/hub, LokServices-KeepSakes docs/concepts/LAUNCH_TRANSITION.md). The hub cover must be a real capture of the running app (standing rule), so take it from a build that has the language API running; the sandbox capture shows the "could not load languages" banner and is not usable as a cover.
 - Idea for the launch shell: the planned `wake` style fits this owl naturally (the eyes open, then the bubble zooms to full screen). Noted here so it is not lost; save it to the concepts folder when the launch shell is built.
+
+## Release record (2026-12-20, approved by Eric, manual Vercel release)
+- Lok Lingu app: production deployment dpl_HjRBLcXkzpcyVFvEZHa415LHMFLz, commit 5d0db30 of brand/lok-lingu-lock-bird, live on lingu.gsix.online. Not merged to main.
+- Hub card: gsix-hub production deployment dpl_9bQqshRHGWCDeTs5SAoWL3RfrXJL, commit 2c7e20e of Gsixhub brand/lok-lingu-owl-card, live on gsix.online.
+- Two earlier Lok Lingu attempts were cancelled by the skip-builds guard. Eric then approved lifting it: the ignoreCommand lines were removed from both vercel.json files on this branch, and the Vercel project's Ignored Build Step setting was cleared (previous value not readable through the tools). git.deploymentEnabled is still false, so nothing deploys automatically. Put the project setting back if the hold should return.
+- Not looked at after release: the live sites were not opened (the sandbox blocks gsix.online); the owl was verified only in local browser captures.
