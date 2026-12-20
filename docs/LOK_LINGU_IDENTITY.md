@@ -27,3 +27,8 @@ Next: blink and keyhole pulse (anime.js, respect prefers-reduced-motion), launch
 - Pre-load splash in index.html: static mark inside #root, shows until the app mounts.
 - Left alone on purpose: favicon, apple-touch-icon and PWA icons (Eric: app icon stays the sound icon for now).
 - Outside this repo, still to do: the Lok Lingu card on the gsix.online hub/arcade, the launch transition (docs/concepts/LAUNCH_TRANSITION.md in LokServices-KeepSakes), and Lok Demos listings.
+
+## Verified and still open (2026-12-20)
+- Ran the real app (vite dev) in headless Chrome at phone size: home, onboarding welcome and 404 render the mark in the active theme color with no app errors. Not yet seen on the iPhone itself.
+- Hub card and launch transition live in other repos (Gsixhub apps/hub, LokServices-KeepSakes docs/concepts/LAUNCH_TRANSITION.md). The hub cover must be a real capture of the running app (standing rule), so take it from a build that has the language API running; the sandbox capture shows the "could not load languages" banner and is not usable as a cover.
+- Idea for the launch shell: the planned `wake` style fits this owl naturally (the eyes open, then the bubble zooms to full screen). Noted here so it is not lost; save it to the concepts folder when the launch shell is built.

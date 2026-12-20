@@ -564,7 +564,7 @@ export default function Home() {
           <div
             className={`w-20 h-20 rounded-2xl flex items-center justify-center border-2 border-primary/40 bg-primary/10 mb-1 ${isNeon ? 'shadow-[0_0_30px_rgba(0,229,255,0.25)]' : ''}`}
           >
-            <LokLinguMarkFx className="w-14 h-14" />
+            <LokLinguMarkFx className="w-16 h-16" />
           </div>
           {theme === 'theme-ultimate' ? (
             <GlitchText
