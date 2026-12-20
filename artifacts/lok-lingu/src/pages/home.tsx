@@ -2,7 +2,7 @@ import { catalogLanguageTotal, normalizeLanguagesData } from '@/lib/catalog-meta
 import { COUNT_START_KEY } from '@/lib/number-words';
 import { UpdaterGlyph } from '@/components/updater-glyph';
 import { useLokUpdater } from '@/hooks/use-lok-updater';
-import { LokLinguMark } from '@/components/lok-lingu-mark';
+import { LokLinguMarkFx } from '@/components/lok-lingu-mark-fx';
 import { LearningDock } from '@/components/learning-dock';
 import { getExperience, setExperience, type Experience } from '@/lib/experience';
 import { ExperiencePicker } from '@/components/experience-picker';
@@ -564,7 +564,7 @@ export default function Home() {
           <div
             className={`w-20 h-20 rounded-2xl flex items-center justify-center border-2 border-primary/40 bg-primary/10 mb-1 ${isNeon ? 'shadow-[0_0_30px_rgba(0,229,255,0.25)]' : ''}`}
           >
-            <LokLinguMark className="w-14 h-14 text-foreground select-none" />
+            <LokLinguMarkFx className="w-14 h-14" />
           </div>
           {theme === 'theme-ultimate' ? (
             <GlitchText

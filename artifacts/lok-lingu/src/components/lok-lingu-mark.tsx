@@ -33,8 +33,8 @@ export function LokLinguMark({ variant = 'full', ...props }: Props) {
       <path d={s.bubble} fillRule="evenodd" />
       <g transform={s.place}>
         <path d={s.body} fillRule="evenodd" />
-        <path d={s.eyes} fill={accent} />
-        <path d={s.key} fill={accent} />
+        <path className="lok-mark-eyes" d={s.eyes} fill={accent} />
+        <path className="lok-mark-key" d={s.key} fill={accent} />
       </g>
     </svg>
   );

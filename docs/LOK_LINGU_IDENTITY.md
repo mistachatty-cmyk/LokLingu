@@ -10,3 +10,10 @@ Idea: the Lok owl that keeps the key, speaking. The real Lok owl from the brand 
 - Preview: `docs/lok-lingu-mark-sheet.png`.
 
 Next: blink and keyhole pulse (anime.js, respect prefers-reduced-motion), launch-transition version, hub card.
+
+## Effects (2026-12-20)
+- The mark is additive: it sits above the existing LOK LINGU wordmark and never replaces it. The wordmark stays the main logo everywhere. This owl-in-a-bubble is a stand-in to be replaced later by the full redesign.
+- `LokLinguMarkFx` (src/components/lok-lingu-mark-fx.tsx): spin-in on load, gentle float, blink every ~5.5 s, keyhole pulse, soft glow in the theme primary color, tap to spin again. Motion for React owns the transforms; CSS owns blink, keyhole and glow.
+- prefers-reduced-motion: all loops off, mark stays still.
+- Preview frames: `docs/lok-lingu-mark-effects.png` (rest, mid-spin, back of the spin, blink, glow peak).
+- Not yet done: run on the real home screen on the phone (checked in headless Chrome only).
