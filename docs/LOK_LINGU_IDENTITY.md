@@ -1,12 +1,12 @@
-# Lok Lingu in-app mark (v1, 2026-12-20)
+# Lok Lingu in-app mark (v2, 2026-12-20)
 
-Idea: a padlock shaped like a speech bubble, with a singing bird as the keyhole. The bird unlocks the language ("Lok" = lock).
+Idea: the Lok owl that keeps the key, speaking. The real Lok owl from the brand kit (keyhole beak, teal eyes; geometry copied unchanged from LokServices-KeepSakes docs/lok-brand/logo/v2) sits inside a speech bubble.
 
-- Replaces the plain "L" tile on the home screen. Component: `artifacts/lok-lingu/src/components/lok-lingu-mark.tsx` (draws in currentColor, so it follows the theme; use `text-primary`).
-- Variants: `full` (sound arcs, large use), `simple` (no arcs), `small` (thicker shackle, bigger bird, no eye; 16 to 32 px).
-- SVG masters: `artifacts/lok-lingu/public/brand/` (Lok Teal placeholder #2DD4BF; swap to the project token).
-- Built from the Lok brand kit palette and one-color knock-out rules (lok-logo-studio). Original vector art, no stock icons, no emoji.
-- App icon is unchanged for now (the sound-wave icon in `public/icon.svg`). Planned later: the same lock with the bird flying in, as the new app icon.
-- Preview sheet: `docs/lok-lingu-mark-sheet.png` (full, simple, small at 360, 64, 32, 24, 16 px).
+- v1 (padlock shaped like a speech bubble with a singing bird) was rejected by Eric: it did not look like Lok. Do not bring back a generic padlock or a new bird; stay in the Lok owl family.
+- Replaces the plain "L" tile on the home screen. Component: `artifacts/lok-lingu/src/components/lok-lingu-mark.tsx` (body in currentColor, eyes and keyhole in the theme primary color; use `text-foreground`).
+- Variants: `full` and `small` (bigger eyes and keyhole, for 24 to 32 px).
+- SVG masters: `artifacts/lok-lingu/public/brand/` (Paper #F4F3EF and Lok Teal #2DD4BF on dark).
+- App icon unchanged for now (sound icon, `public/icon.svg`); later: the owl flying into the bubble as the new app icon.
+- Preview: `docs/lok-lingu-mark-sheet.png`.
 
-Next: animate the arcs and a bird blink (anime.js, respect prefers-reduced-motion), launch-transition version, bird-flies-in app icon, hub card.
+Next: blink and keyhole pulse (anime.js, respect prefers-reduced-motion), launch-transition version, hub card.

@@ -1,25 +1,41 @@
 import type { SVGProps } from 'react';
 
 /**
- * Lok Lingu mark: a padlock shaped like a speech bubble, with a singing bird
- * as the keyhole. Idea: the bird unlocks the language ("Lok" = lock).
- * Draws in currentColor, so it follows the active theme (use text-primary).
- * Masters live in public/brand/ and docs/LOK_LINGU_IDENTITY.md.
+ * Lok Lingu mark: the real Lok owl (keyhole beak, from the Lok brand kit,
+ * unchanged) inside a speech bubble. Idea: the owl that keeps the key speaks.
+ * Body draws in currentColor, eyes and keyhole in the theme's primary color.
+ * Masters: public/brand/, notes: docs/LOK_LINGU_IDENTITY.md.
  */
-type Props = SVGProps<SVGSVGElement> & { variant?: 'full' | 'simple' | 'small' };
+type Props = SVGProps<SVGSVGElement> & { variant?: 'full' | 'small' };
 
 const SHAPES = {
-  full: { shackle: 'M27 44 V30 A23 23 0 0 1 73 30 V44 H64 V30 A14 14 0 0 0 36 30 V44 Z', body: 'M26 38 H74 A14 14 0 0 1 88 52 V76 A14 14 0 0 1 74 90 H72 L73 100 L56 90 H26 A14 14 0 0 1 12 76 V52 A14 14 0 0 1 26 38 Z M 52.48 52.52 L 65.70 56.55 L 52.82 61.15 C 53.05 64.60 54.20 69.20 53.05 73.80 C 51.90 79.55 46.15 83.58 38.10 83.00 L 25.45 85.30 L 28.90 77.83 C 32.35 72.65 34.65 66.90 35.80 61.15 A 9.77 9.77 0 0 1 52.48 52.52 Z M 48.11 55.40 A 1.95 1.95 0 1 0 44.20 55.40 A 1.95 1.95 0 1 0 48.11 55.40 Z M75.08 49.46 A10.6 10.6 0 0 1 75.08 63.64 L72.55 61.37 A7.2 7.2 0 0 0 72.55 51.73 Z M80.22 45.62 A17 17 0 0 1 80.22 67.48 L77.62 65.29 A13.6 13.6 0 0 0 77.62 47.81 Z' },
-  simple: { shackle: 'M27 44 V30 A23 23 0 0 1 73 30 V44 H64 V30 A14 14 0 0 0 36 30 V44 Z', body: 'M26 38 H74 A14 14 0 0 1 88 52 V76 A14 14 0 0 1 74 90 H72 L73 100 L56 90 H26 A14 14 0 0 1 12 76 V52 A14 14 0 0 1 26 38 Z M 52.48 52.52 L 65.70 56.55 L 52.82 61.15 C 53.05 64.60 54.20 69.20 53.05 73.80 C 51.90 79.55 46.15 83.58 38.10 83.00 L 25.45 85.30 L 28.90 77.83 C 32.35 72.65 34.65 66.90 35.80 61.15 A 9.77 9.77 0 0 1 52.48 52.52 Z M 48.11 55.40 A 1.95 1.95 0 1 0 44.20 55.40 A 1.95 1.95 0 1 0 48.11 55.40 Z' },
-  small: { shackle: 'M27 44 V30 A23 23 0 0 1 73 30 V44 H62 V30 A12 12 0 0 0 38 30 V44 Z', body: 'M26 38 H74 A14 14 0 0 1 88 52 V76 A14 14 0 0 1 74 90 H72 L73 100 L56 90 H26 A14 14 0 0 1 12 76 V52 A14 14 0 0 1 26 38 Z M 52.93 52.07 L 66.96 56.34 L 53.30 61.22 C 53.54 64.88 54.76 69.76 53.54 74.64 C 52.32 80.74 46.22 85.01 37.68 84.40 L 24.26 86.84 L 27.92 78.91 C 31.58 73.42 34.02 67.32 35.24 61.22 A 10.37 10.37 0 0 1 52.93 52.07 Z' },
+  full: {
+    bubble: 'M16.56 75.11 A45 45 0 1 1 33.14 86.72 L15 97 Z M13 45 A37 37 0 1 0 87 45 A37 37 0 1 0 13 45 Z',
+    place: 'translate(20.00 15.10) scale(0.6)',
+    body: 'M50 36 C43 32 28 23 13 8 C7 14 4 23 7 32 C9 38 0 48 3 60 C6 79 24 95 41 95 C44 95 47 95 50 95 C53 95 56 95 59 95 C76 95 94 79 97 60 C100 48 91 38 93 32 C96 23 93 14 87 8 C72 23 57 32 50 36 Z M16 53 A13.5 13.5 0 1 0 43 53 A13.5 13.5 0 1 0 16 53 Z M57 53 A13.5 13.5 0 1 0 84 53 A13.5 13.5 0 1 0 57 53 Z M52 63.92 A4.4 4.4 0 1 0 48 63.92 L46.3 73.5 L53.7 73.5 Z',
+    eyes: 'M24.9 54.8 A6.4 6.4 0 1 0 37.7 54.8 A6.4 6.4 0 1 0 24.9 54.8 Z M62.3 54.8 A6.4 6.4 0 1 0 75.1 54.8 A6.4 6.4 0 1 0 62.3 54.8 Z',
+    key: 'M52 63.92 A4.4 4.4 0 1 0 48 63.92 L46.3 73.5 L53.7 73.5 Z',
+  },
+  small: {
+    bubble: 'M16.56 75.11 A45 45 0 1 1 33.14 86.72 L15 97 Z M15 45 A35 35 0 1 0 85 45 A35 35 0 1 0 15 45 Z',
+    place: 'translate(19.00 14.07) scale(0.62)',
+    body: 'M50 36 C43 32 28 23 13 8 C7 14 4 23 7 32 C9 38 0 48 3 60 C6 79 24 95 41 95 C44 95 47 95 50 95 C53 95 56 95 59 95 C76 95 94 79 97 60 C100 48 91 38 93 32 C96 23 93 14 87 8 C72 23 57 32 50 36 Z M16 53 A13.5 13.5 0 1 0 43 53 A13.5 13.5 0 1 0 16 53 Z M57 53 A13.5 13.5 0 1 0 84 53 A13.5 13.5 0 1 0 57 53 Z M52.6 64.96 A5.6 5.6 0 1 0 47.4 64.96 L45.2 79 L54.8 79 Z',
+    eyes: 'M23.4 54.5 A7.6 7.6 0 1 0 38.6 54.5 A7.6 7.6 0 1 0 23.4 54.5 Z M61.4 54.5 A7.6 7.6 0 1 0 76.6 54.5 A7.6 7.6 0 1 0 61.4 54.5 Z',
+    key: 'M52.6 64.96 A5.6 5.6 0 1 0 47.4 64.96 L45.2 79 L54.8 79 Z',
+  },
 } as const;
 
 export function LokLinguMark({ variant = 'full', ...props }: Props) {
   const s = SHAPES[variant];
+  const accent = 'hsl(var(--primary))';
   return (
     <svg viewBox="0 0 100 100" role="img" aria-label="Lok Lingu" fill="currentColor" {...props}>
-      <path d={s.shackle} />
-      <path d={s.body} fillRule="evenodd" />
+      <path d={s.bubble} fillRule="evenodd" />
+      <g transform={s.place}>
+        <path d={s.body} fillRule="evenodd" />
+        <path d={s.eyes} fill={accent} />
+        <path d={s.key} fill={accent} />
+      </g>
     </svg>
   );
 }
