@@ -17,3 +17,13 @@ Next: blink and keyhole pulse (anime.js, respect prefers-reduced-motion), launch
 - prefers-reduced-motion: all loops off, mark stays still.
 - Preview frames: `docs/lok-lingu-mark-effects.png` (rest, mid-spin, back of the spin, blink, glow peak).
 - Not yet done: run on the real home screen on the phone (checked in headless Chrome only).
+
+## Where the mark lives in the app (2026-12-20)
+- Home screen: animated mark above the wordmark.
+- Onboarding welcome step: large animated mark (replaces the globe emoji).
+- Loading fallback (App.tsx): mark with a soft pulse (motion-safe only).
+- Settings, About: small cut beside the credits line.
+- Not-found page: mark, friendly copy, back button (replaces the boilerplate 404).
+- Pre-load splash in index.html: static mark inside #root, shows until the app mounts.
+- Left alone on purpose: favicon, apple-touch-icon and PWA icons (Eric: app icon stays the sound icon for now).
+- Outside this repo, still to do: the Lok Lingu card on the gsix.online hub/arcade, the launch transition (docs/concepts/LAUNCH_TRANSITION.md in LokServices-KeepSakes), and Lok Demos listings.
