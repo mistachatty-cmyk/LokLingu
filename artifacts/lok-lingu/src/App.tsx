@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { ErrorBoundary } from '@/components/error-boundary';
 import NotFound from '@/pages/not-found';
+import { LensHost } from './components/lens-host';
 import { Route, Switch, Router as WouterRouter } from 'wouter';
 
 import { Layout } from './components/layout';
@@ -119,6 +120,7 @@ function Router() {
       <SeasonLayer />
       <LiquidGlassCursor glassId={glassId} trailId={trailId} isActive={isActive} />
       <DevOverlay />
+      <LensHost />
     </Layout>
   );
 }

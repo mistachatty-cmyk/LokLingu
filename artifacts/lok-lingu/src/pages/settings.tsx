@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { ArrowLeft, Volume2, VolumeX, Eye, Gamepad2, User, type LucideProps } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
+import { LensSettings } from '@/components/lens-settings';
 import { useSettings, type ResponseSpeed, type MatchTolerance, type EventFrequency } from '@/hooks/use-settings';
 
 const REDUCED_MOTION_KEY = 'lok-lingu-reduced-motion';
@@ -243,6 +244,11 @@ export default function SettingsPage() {
               onChange={(v) => set('matchTolerance', v)}
             />
           </SettingRow>
+        </section>
+
+        <section className="space-y-1">
+          <SectionHeader icon={Eye} label="Lok Lens" />
+          <LensSettings />
         </section>
 
         {/* ── ACCOUNT ─────────────────────────────────────────────────── */}

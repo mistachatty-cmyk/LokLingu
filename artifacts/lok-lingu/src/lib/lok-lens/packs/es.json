@@ -1,0 +1,700 @@
+{
+ "lang": "es",
+ "sentences": {
+  "i like french fries": {
+   "to": "Me gustan las papas fritas.",
+   "chunks": [
+    [
+     "I like",
+     "me gustan",
+     "Spanish turns it around: the fries please me. So the verb agrees with the fries (gustan, plural), not with I."
+    ],
+    [
+     "French fries",
+     "las papas fritas",
+     "Papas fritas in Latin America. Spain says patatas fritas. Spanish adds the article: las."
+    ]
+   ]
+  },
+  "rest up": {
+   "to": "Descansa.",
+   "chunks": [
+    [
+     "Rest up",
+     "descansa"
+    ]
+   ]
+  },
+  "tap this when you feel better": {
+   "to": "Toca esto cuando te sientas mejor.",
+   "chunks": [
+    [
+     "Tap",
+     "toca"
+    ],
+    [
+     "this",
+     "esto"
+    ],
+    [
+     "when",
+     "cuando"
+    ],
+    [
+     "you feel better",
+     "te sientas mejor",
+     "After cuando, talking about the future, Spanish uses the subjunctive: sientas, not sientes."
+    ]
+   ]
+  },
+  "nothing here yet": {
+   "to": "Todavía no hay nada aquí.",
+   "chunks": [
+    [
+     "Nothing here yet",
+     "todavía no hay nada aquí",
+     "Spanish says \"not there is nothing\": a double negative is correct."
+    ]
+   ]
+  },
+  "say hi": {
+   "to": "Di hola.",
+   "chunks": [
+    [
+     "Say hi",
+     "di hola"
+    ]
+   ]
+  },
+  "answer to see theirs": {
+   "to": "Responde para ver la suya.",
+   "chunks": [
+    [
+     "Answer",
+     "responde"
+    ],
+    [
+     "to see",
+     "para ver"
+    ],
+    [
+     "theirs",
+     "la suya",
+     "Suya means theirs, his or hers, and la matches the missing word respuesta (feminine)."
+    ]
+   ]
+  },
+  "today's question": {
+   "to": "La pregunta de hoy",
+   "chunks": [
+    [
+     "question",
+     "la pregunta"
+    ],
+    [
+     "Today's",
+     "de hoy",
+     "Spanish has no apostrophe-s. It says the question of today."
+    ]
+   ]
+  },
+  "until we meet": {
+   "to": "Hasta que nos veamos",
+   "chunks": [
+    [
+     "Until",
+     "hasta que"
+    ],
+    [
+     "we meet",
+     "nos veamos",
+     "Hasta que is followed by the subjunctive for something that has not happened yet."
+    ]
+   ]
+  },
+  "write a message": {
+   "to": "Escribe un mensaje",
+   "chunks": [
+    [
+     "Write",
+     "escribe"
+    ],
+    [
+     "a message",
+     "un mensaje"
+    ]
+   ]
+  },
+  "shake your phone and the other person gets a tap": {
+   "to": "Agita tu teléfono y la otra persona recibe un toque.",
+   "chunks": [
+    [
+     "Shake your phone",
+     "agita tu teléfono"
+    ],
+    [
+     "the other person",
+     "la otra persona"
+    ],
+    [
+     "gets a tap",
+     "recibe un toque",
+     "Recibir means to receive. Spanish says \"receives a tap\"."
+    ]
+   ]
+  }
+ },
+ "phrases": [
+  [
+   "french fries",
+   "papas fritas",
+   "Patatas fritas in Spain."
+  ],
+  [
+   "good night",
+   "buenas noches",
+   "Plural in Spanish."
+  ],
+  [
+   "goodnight",
+   "buenas noches",
+   "Plural in Spanish."
+  ],
+  [
+   "good morning",
+   "buenos días"
+  ],
+  [
+   "good afternoon",
+   "buenas tardes"
+  ],
+  [
+   "i miss you",
+   "te extraño",
+   "Spain often says te echo de menos."
+  ],
+  [
+   "miss you",
+   "te extraño"
+  ],
+  [
+   "i love you",
+   "te quiero",
+   "Te amo is stronger and used for deep love."
+  ],
+  [
+   "thank you",
+   "gracias"
+  ],
+  [
+   "see you soon",
+   "hasta pronto"
+  ],
+  [
+   "thinking of you",
+   "pensando en ti"
+  ],
+  [
+   "feel better",
+   "sentirte mejor"
+  ],
+  [
+   "not feeling well",
+   "no se siente bien"
+  ],
+  [
+   "in bed",
+   "en la cama"
+  ],
+  [
+   "rest up",
+   "descansa"
+  ],
+  [
+   "poked you",
+   "te dio un toque",
+   "Dar un toque is how Spanish says poke."
+  ],
+  [
+   "bucket list",
+   "lista de deseos",
+   "Also lista de cosas por hacer antes de morir."
+  ],
+  [
+   "quiet hours",
+   "horas de silencio"
+  ],
+  [
+   "daily question",
+   "pregunta del día"
+  ],
+  [
+   "open when",
+   "abre cuando"
+  ],
+  [
+   "write a letter",
+   "escribe una carta"
+  ],
+  [
+   "things we will do",
+   "cosas que haremos"
+  ],
+  [
+   "long distance",
+   "a larga distancia"
+  ]
+ ],
+ "words": {
+  "i": [
+   "yo",
+   "Spanish usually drops it: the verb already says who."
+  ],
+  "you": [
+   "tú",
+   "Usted is the polite form."
+  ],
+  "we": [
+   "nosotros"
+  ],
+  "they": [
+   "ellos"
+  ],
+  "he": [
+   "él"
+  ],
+  "she": [
+   "ella"
+  ],
+  "it": [
+   "ello"
+  ],
+  "my": [
+   "mi"
+  ],
+  "your": [
+   "tu"
+  ],
+  "our": [
+   "nuestro"
+  ],
+  "the": [
+   "el",
+   "La, los, las for feminine and plural."
+  ],
+  "a": [
+   "un",
+   "Una for feminine."
+  ],
+  "and": [
+   "y"
+  ],
+  "or": [
+   "o"
+  ],
+  "to": [
+   "a"
+  ],
+  "of": [
+   "de"
+  ],
+  "in": [
+   "en"
+  ],
+  "with": [
+   "con"
+  ],
+  "for": [
+   "para"
+  ],
+  "love": [
+   "amor",
+   "As a verb: querer or amar."
+  ],
+  "miss": [
+   "extrañar"
+  ],
+  "like": [
+   "gustar",
+   "Gustar flips the sentence: the thing pleases you."
+  ],
+  "want": [
+   "querer"
+  ],
+  "need": [
+   "necesitar"
+  ],
+  "have": [
+   "tener"
+  ],
+  "go": [
+   "ir"
+  ],
+  "come": [
+   "venir"
+  ],
+  "see": [
+   "ver"
+  ],
+  "hear": [
+   "oír"
+  ],
+  "eat": [
+   "comer"
+  ],
+  "drink": [
+   "beber"
+  ],
+  "sleep": [
+   "dormir"
+  ],
+  "rest": [
+   "descansar"
+  ],
+  "feel": [
+   "sentir"
+  ],
+  "think": [
+   "pensar"
+  ],
+  "know": [
+   "saber",
+   "Conocer is for people and places."
+  ],
+  "say": [
+   "decir"
+  ],
+  "tell": [
+   "decir"
+  ],
+  "send": [
+   "enviar"
+  ],
+  "write": [
+   "escribir"
+  ],
+  "read": [
+   "leer"
+  ],
+  "open": [
+   "abrir"
+  ],
+  "close": [
+   "cerrar"
+  ],
+  "call": [
+   "llamar"
+  ],
+  "answer": [
+   "responder"
+  ],
+  "meet": [
+   "encontrarse"
+  ],
+  "poke": [
+   "dar un toque"
+  ],
+  "tap": [
+   "tocar"
+  ],
+  "shake": [
+   "agitar"
+  ],
+  "save": [
+   "guardar"
+  ],
+  "add": [
+   "añadir"
+  ],
+  "do": [
+   "hacer"
+  ],
+  "make": [
+   "hacer"
+  ],
+  "help": [
+   "ayudar"
+  ],
+  "wait": [
+   "esperar"
+  ],
+  "smile": [
+   "sonreír"
+  ],
+  "laugh": [
+   "reír"
+  ],
+  "cook": [
+   "cocinar"
+  ],
+  "travel": [
+   "viajar"
+  ],
+  "visit": [
+   "visitar"
+  ],
+  "day": [
+   "día"
+  ],
+  "night": [
+   "noche"
+  ],
+  "morning": [
+   "mañana"
+  ],
+  "evening": [
+   "tarde"
+  ],
+  "time": [
+   "tiempo",
+   "Hora means clock time."
+  ],
+  "week": [
+   "semana"
+  ],
+  "year": [
+   "año"
+  ],
+  "message": [
+   "mensaje"
+  ],
+  "letter": [
+   "carta"
+  ],
+  "phone": [
+   "teléfono"
+  ],
+  "heart": [
+   "corazón"
+  ],
+  "home": [
+   "casa"
+  ],
+  "friend": [
+   "amigo"
+  ],
+  "person": [
+   "persona"
+  ],
+  "other": [
+   "otro"
+  ],
+  "food": [
+   "comida"
+  ],
+  "water": [
+   "agua"
+  ],
+  "coffee": [
+   "café"
+  ],
+  "soup": [
+   "sopa"
+  ],
+  "medicine": [
+   "medicina"
+  ],
+  "flower": [
+   "flor"
+  ],
+  "picture": [
+   "foto"
+  ],
+  "photo": [
+   "foto"
+  ],
+  "mail": [
+   "correo"
+  ],
+  "question": [
+   "pregunta"
+  ],
+  "sound": [
+   "sonido"
+  ],
+  "list": [
+   "lista"
+  ],
+  "word": [
+   "palabra"
+  ],
+  "words": [
+   "palabras"
+  ],
+  "fries": [
+   "papas fritas"
+  ],
+  "moon": [
+   "luna"
+  ],
+  "star": [
+   "estrella"
+  ],
+  "sky": [
+   "cielo"
+  ],
+  "bed": [
+   "cama"
+  ],
+  "city": [
+   "ciudad"
+  ],
+  "trip": [
+   "viaje"
+  ],
+  "plan": [
+   "plan"
+  ],
+  "idea": [
+   "idea"
+  ],
+  "dream": [
+   "sueño"
+  ],
+  "sick": [
+   "enfermo"
+  ],
+  "tired": [
+   "cansado"
+  ],
+  "happy": [
+   "feliz"
+  ],
+  "sad": [
+   "triste"
+  ],
+  "better": [
+   "mejor"
+  ],
+  "good": [
+   "bueno"
+  ],
+  "bad": [
+   "malo"
+  ],
+  "big": [
+   "grande"
+  ],
+  "small": [
+   "pequeño"
+  ],
+  "new": [
+   "nuevo"
+  ],
+  "hot": [
+   "caliente"
+  ],
+  "cold": [
+   "frío"
+  ],
+  "calm": [
+   "tranquilo"
+  ],
+  "quiet": [
+   "silencio"
+  ],
+  "together": [
+   "juntos"
+  ],
+  "well": [
+   "bien"
+  ],
+  "here": [
+   "aquí"
+  ],
+  "there": [
+   "allí"
+  ],
+  "nothing": [
+   "nada"
+  ],
+  "everything": [
+   "todo"
+  ],
+  "something": [
+   "algo"
+  ],
+  "today": [
+   "hoy"
+  ],
+  "tomorrow": [
+   "mañana"
+  ],
+  "yesterday": [
+   "ayer"
+  ],
+  "now": [
+   "ahora"
+  ],
+  "soon": [
+   "pronto"
+  ],
+  "always": [
+   "siempre"
+  ],
+  "never": [
+   "nunca"
+  ],
+  "yet": [
+   "todavía"
+  ],
+  "when": [
+   "cuando"
+  ],
+  "until": [
+   "hasta"
+  ],
+  "again": [
+   "otra vez"
+  ],
+  "very": [
+   "muy"
+  ],
+  "more": [
+   "más"
+  ],
+  "yes": [
+   "sí"
+  ],
+  "no": [
+   "no"
+  ],
+  "not": [
+   "no"
+  ],
+  "please": [
+   "por favor"
+  ],
+  "thanks": [
+   "gracias"
+  ],
+  "sorry": [
+   "perdón"
+  ],
+  "hello": [
+   "hola"
+  ],
+  "hi": [
+   "hola"
+  ],
+  "goodnight": [
+   "buenas noches"
+  ],
+  "what": [
+   "qué"
+  ],
+  "why": [
+   "por qué"
+  ],
+  "how": [
+   "cómo"
+  ],
+  "who": [
+   "quién"
+  ],
+  "where": [
+   "dónde"
+  ]
+ },
+ "source": "Lok Lens hand-written aligned sentences, not native reviewed"
+}
