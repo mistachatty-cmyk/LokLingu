@@ -9,7 +9,8 @@ const SPEAK: Record<string, string> = { en: 'en-US', es: 'es-ES', fr: 'fr-FR', i
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 
-export const lensOn = () => read(LENS_ON_KEY) === 'on';
+/** On unless the person switched it off (Eric 2026-12-21: Lens is on everywhere by default). */
+export const lensOn = () => read(LENS_ON_KEY) !== 'off';
 /** The language you are learning: its own choice once made, else the study language the rest of the app already uses. */
 export const lensTo = () => read(K.to) ?? read(K.lang) ?? 'es';
 /** The language the text on screen is written in (your own language). */
