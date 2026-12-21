@@ -62,7 +62,7 @@ export function createLensPanel(root: HTMLElement, host: PanelHost): Panel {
   root.classList.add('lok-lens-panel'); root.setAttribute('data-lok-lens-off', '');
   let typed = '', out: Translated | null = null, working = false, dev: DeviceState = 'none', progress = 0;
   let practice: { queue: Saved[]; shown: boolean; total: number } | null = null;
-  const opts = (sel: string) => langs.map((l) => `<option value="${l.code}" ${l.code === sel ? 'selected' : ''}>${esc(l.name)} (${esc(l.native)})</option>`).join('');
+  const opts = (sel: string) => langs.map((l) => `<option value="${l.code}" ${l.code === sel ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
   const speak = (text: string, code: string) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = host.speakLang?.(code) ?? code; u.rate = .9; speechSynthesis.speak(u); } catch { /* no voice */ } };
 
   function render() {

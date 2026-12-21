@@ -29,3 +29,7 @@ Real iPhone and Android (touch scrolling against the swipe, haptics, speech voic
 
 ## Next
 Feed saved words into the daily deck and recall; Drip, Guess first and Parallel modes; highlight the matched piece in the translated sentence; an `auto-l10n align` step for aligned sentence packs in every language.
+
+## Update 2026-12-21: pairs, panel, translator
+
+Settings now embeds the shared panel (From, swap arrow, To, any of the 18 languages either way, modes, Drip, typed translator, practice, gap list). Packs are one file per language lined up with `public/lens/concepts.json`; any pair is built on demand (`loadPair`). Storage keys: `lok-lingu-lens`, `-lens-from`, `-lens-to`, `-lens-mode`, `-lens-drip`. Rebuild packs with `pnpm build:lens-packs`; tests with `pnpm test:lens`.
