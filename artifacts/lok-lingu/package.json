@@ -31,7 +31,9 @@
     "check:startup": "node scripts/check-startup-budget.mjs",
     "test:daily-deck": "node tests/daily-deck-render.mjs",
     "test:phrase-missions": "node tests/phrase-missions-render.mjs",
-    "export:vocabulary-review": "node scripts/export-vocabulary-review.mjs"
+    "export:vocabulary-review": "node scripts/export-vocabulary-review.mjs",
+    "build:lens-packs": "node scripts/build-lens-packs.mjs",
+    "test:lens": "node --test tests/lens.test.mjs"
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.10.0",
