@@ -4,6 +4,8 @@
 export type Chunk = [en: string, to: string, note?: string];
 export interface Pack {
   lang: string;
+  /** Language the keys are written in. Default 'en'. English word endings (fries, poked) are only stripped when this is 'en'. */
+  from?: string;
   sentences: Record<string, { to: string; chunks: Chunk[] }>;
   phrases: Chunk[];
   words: Record<string, [to: string, note?: string]>;
@@ -87,10 +89,23 @@ export function lookup(pack: Pack, sentence: string, first: number, last: number
   // separate meanings, never glued into a made-up sentence (word order and endings differ between languages).
   const parts: [string, string][] = []; let note: string | undefined;
   for (let i = first; i <= last; i++) {
-    const w = bases(toks[i]!.norm).map((b) => pack.words[b]).find(Boolean);
+    const w = (pack.from && pack.from !== 'en' ? [toks[i]!.norm] : bases(toks[i]!.norm)).map((b) => pack.words[b]).find(Boolean);
     if (!w) return null;
     parts.push([toks[i]!.text, w[0]]); note ??= w[1];
   }
   if (parts.length === 1) return { tier: 1, from: from(first, last), to: parts[0]![1], sentenceTo: pair?.to, note, first, last };
   return { tier: 1, from: from(first, last), to: parts.map((p) => p[1]).join(' \u00b7 '), sentenceTo: pair?.to, note, first, last, gloss: parts };
+}
+
+/** Turn an English-to-X pack around into X-to-English: the same aligned sentences, phrases and words, read the other way. */
+export function invertPack(p: Pack, englishLang = 'en'): Pack {
+  const words: Pack['words'] = {}; const phrases: Chunk[] = [];
+  for (const [en, v] of Object.entries(p.words)) { const k = key(v[0]); if (k && !(k in words) && tokenize(v[0]).length === 1) words[k] = [en, v[1]]; }
+  for (const c of p.phrases) { if (tokenize(c[1]).length > 1) phrases.push([c[1], c[0], c[2]]); else if (!(key(c[1]) in words)) words[key(c[1])] = [c[0], c[2]]; }
+  const sentences: Pack['sentences'] = {};
+  for (const [enKey, sen] of Object.entries(p.sentences)) {
+    const back = enKey.charAt(0).toUpperCase() + enKey.slice(1) + '.';
+    sentences[key(sen.to)] = { to: back, chunks: sen.chunks.map((c) => [c[1], c[0], c[2]] as Chunk) };
+  }
+  return { lang: englishLang, from: p.lang, sentences, phrases, words };
 }

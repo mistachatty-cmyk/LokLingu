@@ -2,9 +2,11 @@
 // Lok Lens engine: swipe a finger over words and see them in the language you are learning.
 // UNIVERSAL: it never changes the page's text or markup, so it is safe inside React, Svelte or plain pages.
 // A host (an app) passes in a LensHost: where Lens is allowed, which language, how to load a pack, its own strings.
-import { lookup, sentenceAt, tokenize, type Hit, type Pack, type Tok } from './match';
+import { lookup, sentenceAt, tokenize, type Hit, type Pack, type Tok } from './match.ts';
+import { deviceTranslate } from './translate.ts';
 
-export interface LensStrings { none: string; save: string; saved: string; close: string; speak: string; hint: string; machine: string; onDevice: string; wordByWord: string }
+export type LensMode = 'glance' | 'guess' | 'parallel';
+export interface LensStrings { reveal: string; none: string; save: string; saved: string; close: string; speak: string; hint: string; machine: string; onDevice: string; wordByWord: string }
 export interface LensHost {
   /** CSS selector of the text blocks that can be swiped (a "zone"). Only text inside these is touched. */
   target: string;
@@ -12,8 +14,14 @@ export interface LensHost {
   skip?: string;
   /** Language code the player is learning, or '' when Lens is off. */
   getLang(): string;
-  /** Load the pack for a language (may be async). null means "no pack". */
-  loadPack(lang: string): Promise<Pack | null> | Pack | null;
+  /** Language the page text is written in (the player's own language). Default 'en'. Text in another explicit lang attribute is left alone. */
+  getFrom?(): string;
+  /** Load the pack that reads `from` and gives `to` (may be async). null means "no pack". */
+  loadPack(to: string, from: string): Promise<Pack | null> | Pack | null;
+  /** glance: the card shows the answer. guess: the card makes you guess first, then Reveal. parallel: always adds the whole translated sentence. */
+  getMode?(): LensMode;
+  /** Underline words you saved whenever they show up again while reading. */
+  getDrip?(): boolean;
   /** Voice language for speech, e.g. 'es-ES'. */
   speakLang?(lang: string): string;
   strings: LensStrings;
@@ -31,21 +39,21 @@ export interface LensHost {
   onSave?(entry: Saved): void;
   /** Called when something was not known, so the app can send it to the pack queue. */
   onGap?(text: string): void;
-  /** Language the page text is written in. Text marked with another lang attribute is left alone. Default 'en'. */
-  from?: string;
   /** Use the browser's on-device Translator when a model is already installed. Default true. */
   onDevice?: boolean;
 }
-export interface Saved { en: string; to: string; at: number }
+export interface Saved { en: string; to: string; at: number; p?: string }
 export interface Lens { close(): void; refresh(): void; destroy(): void; bank(): Saved[]; removeSaved(at: number): void }
 
+/** The translated piece, picked out inside the whole translated sentence. */
+const markPiece = (sentence: string, piece: string) => { const i = sentence.toLowerCase().indexOf(piece.toLowerCase()); return i < 0 || !piece ? esc(sentence) : `${esc(sentence.slice(0, i))}<mark>${esc(sentence.slice(i, i + piece.length))}</mark>${esc(sentence.slice(i + piece.length))}`; };
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const slow = (ms: number) => new Promise<null>((r) => setTimeout(() => r(null), ms));
 const SPEAK = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4,9.5L8,9.5L13,5.5L13,18.5L8,14.5L4,14.5Z" fill="currentColor"/><path d="M16,9L18,12L16,15M18.5,6.5L21.5,12L18.5,17.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const NEVER = 'button,a,input,select,textarea,summary,label,[contenteditable="true"],[data-lok-lens-off]';
 
-const CSS = (target: string) => `
+const STYLES = (target: string) => `
 html.lok-lens-on :is(${target}){touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html.lok-lens-on :is(${target}):focus-visible{outline:2px solid var(--lens-accent,#e8892b);outline-offset:3px;border-radius:4px}
 .lok-lens-hl{position:fixed;z-index:68;pointer-events:none;border-radius:4px;background:var(--lens-hl,rgba(255,196,80,.45));box-shadow:0 0 0 2px var(--lens-hl,rgba(255,196,80,.45))}
@@ -58,6 +66,9 @@ html.lok-lens-on :is(${target}):focus-visible{outline:2px solid var(--lens-accen
 .lok-lens-card button{min-width:44px;min-height:44px;padding:0 .8rem;border-radius:999px;border:1.5px solid var(--lens-fg,#222);background:transparent;color:inherit;font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .lok-lens-card button:hover,.lok-lens-card button:focus-visible{background:var(--lens-hl,rgba(255,196,80,.45))}
 .lok-lens-card button:active{transform:scale(.96)}.lok-lens-card button:disabled{opacity:.55;cursor:default}
+.lok-lens-card mark{background:var(--lens-hl,rgba(255,196,80,.45));color:inherit;border-radius:3px;padding:0 .1em}
+.lok-lens-card .guess{font-size:1.35rem;font-weight:700;opacity:1}.lok-lens-card .reveal{margin-top:.4rem}
+::highlight(lok-lens-saved){text-decoration:underline wavy var(--lens-accent,#e8892b);text-underline-offset:3px}
 .lok-lens-card .mt{margin:.4rem 0 0;font-size:.75rem;opacity:.6}
 .lok-lens-ink{color:var(--lens-accent,#e8892b)}
 @media (prefers-reduced-motion:reduce){.lok-lens-card,.lok-lens-card button{transition:none}}`;
@@ -92,11 +103,12 @@ export function createLens(host: LensHost): Lens {
   const ls = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
   const K = { bank: `${host.prefix}.bank`, gaps: `${host.prefix}.lensgaps` };
   const S = host.strings, skip = host.skip ?? NEVER;
-  const style = document.createElement('style'); style.textContent = CSS(host.target); document.head.append(style);
+  const style = document.createElement('style'); style.textContent = STYLES(host.target); document.head.append(style);
   const packs = new Map<string, Pack | null>();
   const on = () => !!host.getLang() && (host.enabled?.() ?? true);
   const sync = () => document.documentElement.classList.toggle('lok-lens-on', on());
-  const getPack = async (l: string) => { if (!packs.has(l)) { try { packs.set(l, (await host.loadPack(l)) ?? null); } catch { packs.set(l, null); } } return packs.get(l) ?? null; };
+  const from = () => host.getFrom?.() ?? 'en', pair = () => `${from()}>${host.getLang()}`;
+  const getPack = async () => { const k = pair(); if (!packs.has(k)) { try { packs.set(k, (await host.loadPack(host.getLang(), from())) ?? null); } catch { packs.set(k, null); } } return packs.get(k) ?? null; };
 
   // ---- word bank (on this device) ----
   const bank = (): Saved[] => { try { return JSON.parse(ls.get(K.bank) ?? '[]') as Saved[]; } catch { return []; } };
@@ -107,10 +119,19 @@ export function createLens(host: LensHost): Lens {
   const blockOf = (t: EventTarget | null): HTMLElement | null => {
     const el = t instanceof Element ? t : (t as Node | null)?.parentElement ?? null; if (!el || !on()) return null;
     if (el.closest(NEVER) || el.closest(skip)) return null;
-    const lg = el.closest('[lang]')?.getAttribute('lang')?.toLowerCase(); if (lg && !lg.startsWith(host.from ?? 'en')) return null;
+    const le = el.closest('[lang]'); const lg = le && le !== document.documentElement ? le.getAttribute('lang')?.toLowerCase() : null; if (lg && !lg.startsWith(from())) return null;
     return el.closest<HTMLElement>(host.target);
   };
-  const mark = () => { sync(); document.querySelectorAll<HTMLElement>(host.target).forEach((el) => { if (el.closest(NEVER) || el.closest(skip) || !blockOf(el)) return; if (on()) { if (!el.hasAttribute('tabindex')) { el.tabIndex = 0; el.dataset.lokLens = '1'; } } else if (el.dataset.lokLens) { el.removeAttribute('tabindex'); delete el.dataset.lokLens; } }); };
+  const mark = () => { sync(); drip(); document.querySelectorAll<HTMLElement>(host.target).forEach((el) => { if (el.closest(NEVER) || el.closest(skip) || !blockOf(el)) return; if (on()) { if (!el.hasAttribute('tabindex')) { el.tabIndex = 0; el.dataset.lokLens = '1'; } } else if (el.dataset.lokLens) { el.removeAttribute('tabindex'); delete el.dataset.lokLens; } }); };
+  /** Drip: words you saved get a wavy underline when they come up again. Uses the browser's highlight layer, so nothing in the page changes. */
+  function drip() {
+    const reg = (CSS as unknown as { highlights?: Map<string, unknown> }).highlights, HL = (window as unknown as { Highlight?: new (...r: Range[]) => unknown }).Highlight; if (!reg || !HL) return;
+    const keys = new Set(bank().filter((e) => !e.p || e.p === pair()).map((e) => e.en).filter((w) => w && !/\s/.test(w)));
+    if (!on() || !host.getDrip?.() || !keys.size) { reg.delete('lok-lens-saved'); return; }
+    const ranges: Range[] = [];
+    document.querySelectorAll<HTMLElement>(host.target).forEach((el) => { if (!blockOf(el)) return; const b = readBlock(el, skip); for (const t of b.toks) if (keys.has(t.norm)) { const r = rangeFor(b, t.start, t.end); if (r) ranges.push(r); } });
+    reg.set('lok-lens-saved', new HL(...ranges));
+  }
   let queued = 0; const refresh = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(mark); };
   const mo = new MutationObserver(refresh); mo.observe(document.body, { childList: true, subtree: true });
   addEventListener('storage', refresh, sig); refresh();
@@ -167,16 +188,13 @@ export function createLens(host: LensHost): Lens {
 
   // ---- asking ----
   async function ask(pack: Pack, sentence: string, a: number, z: number): Promise<Hit | null> {
-    const hit = lookup(pack, sentence, a, z); if (hit) return hit;
+    let hit = lookup(pack, sentence, a, z);
+    if (hit) { if (!hit.sentenceTo && host.getMode?.() === 'parallel' && host.onDevice !== false) hit = { ...hit, sentenceTo: (await Promise.race([deviceTranslate(from(), pack.lang, sentence), slow(3000)])) ?? undefined }; return hit; }
     // Tier 2: the browser's own translator, only if its model is already on this device. Never starts a download from a swipe.
-    const T = (self as unknown as { Translator?: { availability(o: object): Promise<string>; create(o: object): Promise<{ translate(s: string): Promise<string> }> } }).Translator;
-    if (!T || host.onDevice === false) return null;
-    try {
-      const o = { sourceLanguage: 'en', targetLanguage: pack.lang };
-      if ((await Promise.race([T.availability(o), slow(1500)])) !== 'available') return null;
-      const run = async (): Promise<Hit | null> => { const tr = await T.create(o); const toks = tokenize(sentence); const from = sentence.slice(toks[a]!.start, toks[z]!.end); return { tier: 1, from, to: await tr.translate(from), sentenceTo: await tr.translate(sentence), note: S.onDevice, first: a, last: z }; };
-      return (await Promise.race([run(), slow(3000)])) as Hit | null;
-    } catch { return null; }
+    if (host.onDevice === false) return null;
+    const toks = tokenize(sentence), part = sentence.slice(toks[a]!.start, toks[z]!.end);
+    const [x, y] = await Promise.all([deviceTranslate(from(), pack.lang, part), deviceTranslate(from(), pack.lang, sentence)]);
+    return x ? { tier: 1, from: part, to: x, sentenceTo: y ?? undefined, note: S.onDevice, first: a, last: z } : null;
   }
 
   // ---- the card ----
@@ -184,7 +202,7 @@ export function createLens(host: LensHost): Lens {
   const cardEl = () => document.querySelector<HTMLElement>('.lok-lens-card');
   function closeCard() { cardEl()?.remove(); document.querySelector('.lok-lens-ink')?.remove(); current = null; }
   async function show(b: Block, a: number, z: number) {
-    const lang = host.getLang(); if (!lang || !on()) return; const pack = await getPack(lang); if (!pack) return;
+    const lang = host.getLang(); if (!lang || !on()) return; const pack = await getPack(); if (!pack) return;
     const t0 = b.toks[a], t1 = b.toks[z]; if (!t0 || !t1) return;
     const { s, at } = sentenceAt(b.text, t0.start); const sTok = tokenize(s);
     const first = sTok.findIndex((k) => k.start + at === t0.start), last = sTok.findIndex((k) => k.start + at === t1.start);
@@ -198,8 +216,11 @@ export function createLens(host: LensHost): Lens {
     current = hit ? { hit, from: phrase } : null;
     const card = document.createElement('div'); card.className = 'lok-lens-card'; card.setAttribute('role', 'status');
     const L = ` lang="${esc(pack.lang)}"`;
+    const guess = host.getMode?.() === 'guess';
+    const sentHtml = hit?.sentenceTo ? `<p class="sent"${L}>${markPiece(hit.sentenceTo, hit.to)}</p>` : '';
+    const answer = hit ? `<div class="to"${L}>${esc(hit.to)}</div><div class="from">${esc(phrase)}</div>${hit.gloss ? `<ul>${hit.gloss.map((g) => `<li><span>${esc(g[0])}</span><span${L}>${esc(g[1])}</span></li>`).join('')}</ul><p class="note">${esc(S.wordByWord)}</p>` : ''}${sentHtml}${hit.note ? `<p class="note">${esc(hit.note)}</p>` : ''}` : '';
     card.innerHTML = hit
-      ? `<div class="to"${L}>${esc(hit.to)}</div><div class="from">${esc(phrase)}</div>${hit.gloss ? `<ul>${hit.gloss.map((g) => `<li><span>${esc(g[0])}</span><span${L}>${esc(g[1])}</span></li>`).join('')}</ul><p class="note">${esc(S.wordByWord)}</p>` : ''}${hit.sentenceTo ? `<p class="sent"${L}>${esc(hit.sentenceTo)}</p>` : ''}${hit.note ? `<p class="note">${esc(hit.note)}</p>` : ''}<div class="row"><button type="button" data-lens="speak" aria-label="${esc(S.speak)}">${SPEAK}</button><button type="button" data-lens="save">${esc(S.save)}</button><button type="button" data-lens="close">${esc(S.close)}</button></div><p class="mt">${esc(S.machine)}</p>`
+      ? `${guess ? `<div class="from guess">${esc(phrase)}</div><button type="button" data-lens="reveal" class="reveal">${esc(S.reveal)}</button><div class="answer" hidden>${answer}</div>` : answer}<div class="row"><button type="button" data-lens="speak" aria-label="${esc(S.speak)}">${SPEAK}</button><button type="button" data-lens="save">${esc(S.save)}</button><button type="button" data-lens="close">${esc(S.close)}</button></div><p class="mt">${esc(S.machine)}</p>`
       : `<div class="to">${esc(S.none)}</div><div class="from">${esc(phrase)}</div><div class="row"><button type="button" data-lens="close">${esc(S.close)}</button></div>`;
     (host.portal?.() ?? document.body).append(card); place(card, rect); ink(rect);
     host.feel?.open?.(!!hit); card.setAttribute('aria-label', hit ? `${hit.to}. ${phrase}.` : S.none);
@@ -223,11 +244,12 @@ export function createLens(host: LensHost): Lens {
     const btn = (e.target as Element).closest<HTMLButtonElement>('.lok-lens-card [data-lens]'); if (!btn) return;
     const act = btn.dataset.lens;
     if (act === 'close') { closeCard(); clearHl(); }
+    else if (act === 'reveal') { btn.hidden = true; const a = cardEl()?.querySelector<HTMLElement>('.answer'); if (a) { a.hidden = false; cardEl()?.querySelector('.guess')?.remove(); } }
     else if (act === 'speak' && current) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(current.hit.to); u.lang = host.speakLang?.(host.getLang()) ?? host.getLang(); u.rate = .9; speechSynthesis.speak(u); } catch { /* no voice on this device */ } }
     else if (act === 'save' && current) {
       const all = bank(), en = current.from.toLowerCase(), to = current.hit.to;
-      if (!all.some((x) => x.en === en && x.to === to)) { const entry = { en, to, at: Date.now() }; all.unshift(entry); saveBank(all); host.onSave?.(entry); }
-      btn.textContent = S.saved; btn.disabled = true; host.feel?.saved?.();
+      if (!all.some((x) => x.en === en && x.to === to)) { const entry = { en, to, at: Date.now(), p: pair() }; all.unshift(entry); saveBank(all); host.onSave?.(entry); }
+      btn.textContent = S.saved; btn.disabled = true; host.feel?.saved?.(); refresh();
     }
   }, sig);
   document.addEventListener('scroll', (e) => { if ((e.target as Element | null)?.closest?.('.lok-lens-card')) return; if (cardEl()) { closeCard(); clearHl(); } }, { ...sig, capture: true, passive: true });

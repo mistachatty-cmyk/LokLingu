@@ -28,34 +28,37 @@ const out = new URL('../public/lens/', import.meta.url);
 if (!check) mkdirSync(out, { recursive: true });
 
 const width = 2 + VOCAB_LANGS.length;
-let bad = 0; const report = [];
+const plain = (en) => en.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, ' ').trim().replace(/\s+/g, ' ');
+let bad = 0;
+// Every language is stored lined up with one shared list of English concepts, so any pair can be built in the browser.
+const conceptW = new Map(), conceptP = new Map();   // key -> index
+const perLang = Object.fromEntries(VOCAB_LANGS.map((l) => [l, { W: new Map(), P: new Map(), nW: new Map(), nP: new Map() }]));
+const see = (map, k, en) => { if (!map.has(k)) map.set(k, { en, i: map.size }); return map.get(k); };
+const put = (lang, en, to, note) => {
+  if (!en || !to) return; const L = perLang[lang]; const k = plain(en); if (!k) return;
+  const single = wordCount(en) === 1;
+  const c = see(single ? conceptW : conceptP, single ? norm(en) : k, single ? norm(en) : en.trim());
+  const m = single ? L.W : L.P; if (!m.has(c.i)) { m.set(c.i, to); if (note) (single ? L.nW : L.nP).set(c.i, note); }
+};
+const cleanEn = (t) => String(t ?? '').replace(/\([^)]*\)/g, '').split(/[\/,;]/).map((x) => x.trim().replace(/^(to|a|an|the)\s+/i, '')).filter(Boolean);
 VOCAB_LANGS.forEach((lang, li) => {
-  const words = {}, ph = [], seen = new Set();
-  for (const r of vocab) {
-    if (r.length !== width) { bad++; continue; }
-    const en = r[1].trim(), to = r[2 + li]?.trim(); if (!en || !to) continue;
-    const k = norm(en); if (!k) continue;
-    if (wordCount(en) === 1) { words[k] ??= [to]; } else if (!seen.has(k)) { seen.add(k); ph.push([en, to]); }
-  }
-  for (const r of phrases) {
-    if (r.length !== width) { bad++; continue; }
-    const en = r[1].trim(), to = r[2 + li]?.trim(); if (!en || !to) continue;
-    const k = en.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, ' ').trim().replace(/\s+/g, ' ');
-    if (wordCount(en) === 1) words[k] ??= [to]; else if (!seen.has(k)) { seen.add(k); ph.push([en, to]); }
-  }
-  // LokLingu's game word lists (animals, food, house, colors...): English meaning -> word in this language.
-  for (const list of Object.values(FALLBACK_WORDS[lang] ?? {})) for (const e of list) {
-    for (const alt of String(e.translation ?? '').replace(/\([^)]*\)/g, '').split(/[\/,;]/)) {
-      const en = alt.trim().replace(/^(to|a|an|the)\s+/i, ''); if (!en || !e.word) continue;
-      if (wordCount(en) === 1) words[norm(en)] ??= [e.word]; else { const k = en.toLowerCase(); if (!seen.has(k)) { seen.add(k); ph.push([en, e.word]); } }
-    }
-  }
-  // Shared aligned sentences from the universal Lens package win over our word lists.
+  for (const r of [...vocab, ...phrases]) { if (r.length !== width) { bad++; continue; } put(lang, r[1].trim(), r[2 + li]?.trim()); }
+  for (const list of Object.values(FALLBACK_WORDS[lang] ?? {})) for (const e of list) for (const en of cleanEn(e.translation)) put(lang, en, e.word);
   const shared = new URL(`../src/lib/lok-lens/packs/${lang}.json`, import.meta.url);
-  const extra = existsSync(shared) ? JSON.parse(readFileSync(shared, 'utf8')) : { sentences: {}, phrases: [], words: {} };
-  const pack = { lang, source: 'LokLingu editorial draft, not native reviewed', sentences: extra.sentences, phrases: [...extra.phrases, ...ph.filter((p) => !extra.phrases.some((q) => q[0].toLowerCase() === p[0].toLowerCase()))], words: { ...words, ...extra.words } };
-  const text = JSON.stringify(pack);
-  report.push(`${lang}: ${Object.keys(words).length} words, ${ph.length} phrases, ${(text.length / 1024).toFixed(0)} KB`);
+  if (existsSync(shared)) { const x = JSON.parse(readFileSync(shared, 'utf8')); for (const [en, v] of Object.entries(x.words)) { const c = see(conceptW, norm(en), norm(en)); perLang[lang].W.set(c.i, v[0]); if (v[1]) perLang[lang].nW.set(c.i, v[1]); } for (const c0 of x.phrases) { const c = see(conceptP, plain(c0[0]), c0[0]); perLang[lang].P.set(c.i, c0[1]); if (c0[2]) perLang[lang].nP.set(c.i, c0[2]); } }
+});
+const list = (m) => [...m.values()].sort((a, b) => a.i - b.i).map((v) => v.en);
+const concepts = { words: list(conceptW), phrases: list(conceptP) };
+const report = [`concepts: ${concepts.words.length} words, ${concepts.phrases.length} phrases`];
+if (!check) writeFileSync(new URL('concepts.json', out), JSON.stringify(concepts));
+VOCAB_LANGS.forEach((lang) => {
+  const L = perLang[lang]; const arr = (m, n) => Array.from({ length: n }, (_, i) => m.get(i) ?? '');
+  const notes = (m) => Object.fromEntries([...m.entries()]);
+  const shared = new URL(`../src/lib/lok-lens/packs/${lang}.json`, import.meta.url);
+  const sentences = existsSync(shared) ? JSON.parse(readFileSync(shared, 'utf8')).sentences : undefined;
+  const file = { lang, source: 'LokLingu editorial draft, not native reviewed', words: arr(L.W, concepts.words.length), phrases: arr(L.P, concepts.phrases.length), notes: { w: notes(L.nW), p: notes(L.nP) }, ...(sentences ? { sentences } : {}) };
+  const text = JSON.stringify(file);
+  report.push(`${lang}: ${L.W.size} words, ${L.P.size} phrases, ${(text.length / 1024).toFixed(0)} KB`);
   if (!check) writeFileSync(new URL(`${lang}.json`, out), text);
 });
 console.log(report.join('\n'));
