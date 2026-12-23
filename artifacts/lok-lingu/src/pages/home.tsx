@@ -169,7 +169,6 @@ export default function Home() {
   const {
     data: apiLanguagesData,
     isLoading: isLoadingLanguages,
-    isError: isLangError,
   } = useGetLanguages();
   const languagesData = useMemo(() => normalizeLanguagesData(apiLanguagesData), [apiLanguagesData]);
 
@@ -582,11 +581,6 @@ export default function Home() {
             >
               LOK LINGU
             </h1>
-          )}
-          {isLangError && (
-            <p className="text-[10px] text-destructive font-mono uppercase tracking-widest">
-              Could not load languages. Check connection.
-            </p>
           )}
           <p className="text-xs text-muted-foreground font-mono uppercase tracking-[0.2em]">
             Infinite Language Arcade
@@ -1111,6 +1105,11 @@ export default function Home() {
           Tap your avatar to access profile & settings
         </p>
       </div>
+
+      <p className="pb-4 text-center text-xs text-muted-foreground">
+        <a className="inline-block px-2 py-2 underline underline-offset-4" href="https://lokservices.gsix.online">Powered by Lok Services</a>
+        <a className="inline-block px-2 py-2 underline underline-offset-4" href="https://gsix.online">Designed by GSix Designs</a>
+      </p>
 
       <WaitlistDialog open={showWaitlist} onOpenChange={setShowWaitlist} />
     </div>

@@ -4372,3 +4372,6 @@
 @keyframes lok-blink { 0%,92%,100% { transform: scaleY(1) } 95% { transform: scaleY(.08) } }
 @keyframes lok-key { 0%,100% { opacity: .85 } 50% { opacity: 1; filter: drop-shadow(0 0 2px hsl(var(--primary))) } }
 @media (prefers-reduced-motion: reduce) { .lok-fx .lok-mark-glow, .lok-fx .lok-mark-eyes, .lok-fx .lok-mark-key { animation: none !important } .lok-fx .lok-mark-glow { opacity: .4 } }
+
+/* Lok full screen button: sits under the GSix account button, which owns the top right corner. */
+.lok-screen-btn { top: calc(52px + env(safe-area-inset-top)) !important; }
