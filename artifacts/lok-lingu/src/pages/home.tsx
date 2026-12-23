@@ -169,7 +169,6 @@ export default function Home() {
   const {
     data: apiLanguagesData,
     isLoading: isLoadingLanguages,
-    isError: isLangError,
   } = useGetLanguages();
   const languagesData = useMemo(() => normalizeLanguagesData(apiLanguagesData), [apiLanguagesData]);
 
@@ -582,11 +581,6 @@ export default function Home() {
             >
               LOK LINGU
             </h1>
-          )}
-          {isLangError && (
-            <p className="text-[10px] text-destructive font-mono uppercase tracking-widest">
-              Could not load languages. Check connection.
-            </p>
           )}
           <p className="text-xs text-muted-foreground font-mono uppercase tracking-[0.2em]">
             Infinite Language Arcade

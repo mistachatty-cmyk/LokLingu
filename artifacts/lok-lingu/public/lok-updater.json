@@ -2,9 +2,26 @@
   "schemaVersion": 1,
   "appId": "loklingu",
   "appName": "LokLingu",
-  "revision": 13,
-  "buildId": "studio-intros-2026-12-23",
+  "revision": 14,
+  "buildId": "clear-screens-2026-12-23",
   "releases": [
+    {
+      "id": "clear-screens-2026-12-23",
+      "date": "2026-12-23",
+      "status": "candidate",
+      "title": "Nothing in the way",
+      "summary": "Buttons at the bottom of the screen can always be reached.",
+      "items": [
+        {
+          "kind": "fix",
+          "text": "The bottom bar and the music button no longer cover Options or Items."
+        },
+        {
+          "kind": "fix",
+          "text": "Removed a language loading warning that appeared although every language was already there."
+        }
+      ]
+    },
     {
       "id": "studio-intros-2026-12-23",
       "date": "2026-12-23",

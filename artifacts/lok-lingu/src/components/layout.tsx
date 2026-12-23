@@ -25,7 +25,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* `min-h-0`: without it a flex child's default `min-height: auto`
           lets it grow to fit its content and overflow the parent instead of
           scrolling internally. */}
-      <main className="flex-1 min-h-0 w-full max-w-screen-md mx-auto overflow-y-auto">{children}</main>
+      {/* Room for the bottom bar, so the last button is never stuck under it. Game and draw have no bar. */}
+      <main className={`flex-1 min-h-0 w-full max-w-screen-md mx-auto overflow-y-auto ${location === '/game' || location === '/draw' ? '' : 'pb-[4.5rem]'}`}>{children}</main>
       {navStyle === 'classic' ? <ClassicNavbar /> : <MorphicNavbar />}
     </div>
   );
