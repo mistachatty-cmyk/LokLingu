@@ -105,6 +105,7 @@ export default function SettingsPage() {
       <div className="flex items-center gap-3 px-5 pt-safe pt-5 pb-4 border-b border-border sticky top-0 bg-background z-10">
         <button
           onClick={() => setLocation('/')}
+          aria-label="Back"
           className="p-1.5 rounded-lg hover:bg-accent transition-colors text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="w-5 h-5" />
@@ -144,6 +145,7 @@ export default function SettingsPage() {
             sublabel="Display the English meaning below the target word"
           >
             <Switch
+              aria-label="Show translation"
               checked={showTranslation}
               onCheckedChange={() => toggle(SHOW_TRANSLATION_KEY, showTranslation, setShowTranslation)}
             />
@@ -154,6 +156,7 @@ export default function SettingsPage() {
             sublabel="Disable particle effects and coin animations"
           >
             <Switch
+              aria-label="Reduce motion"
               checked={reducedMotion}
               onCheckedChange={() => toggle(REDUCED_MOTION_KEY, reducedMotion, setReducedMotion)}
             />
@@ -166,6 +169,7 @@ export default function SettingsPage() {
 
           <SettingRow label="Mute all sounds" sublabel="Silences celebrations and TTS feedback">
             <Switch
+              aria-label="Mute all sounds"
               checked={muted}
               onCheckedChange={() => toggle(MUTE_KEY, muted, setMuted)}
             />
@@ -176,6 +180,7 @@ export default function SettingsPage() {
             sublabel="Read the target word aloud at the start of each round"
           >
             <Switch
+              aria-label="Auto-speak words"
               checked={autoSpeak}
               onCheckedChange={(v) => set('autoSpeak', v)}
             />
@@ -195,6 +200,7 @@ export default function SettingsPage() {
             sublabel="Lose a life on wrong answers instead of just losing streak"
           >
             <Switch
+              aria-label="Hearts mode"
               checked={heartsMode}
               onCheckedChange={(v) => set('heartsMode', v)}
             />
