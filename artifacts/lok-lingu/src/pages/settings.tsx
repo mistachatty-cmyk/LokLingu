@@ -273,9 +273,12 @@ export default function SettingsPage() {
         <section className="pt-2 border-t border-border flex items-center gap-3">
           <LokLinguMark variant="small" className="w-9 h-9 shrink-0 text-foreground" />
           <p className="text-[10px] text-muted-foreground leading-relaxed">
-            Lok Lingu · Lock Services Ecosystem<br />
+            Lok Lingu · Lok Services Ecosystem<br />
             All preferences stored locally on your device.
           </p>
+          <button type="button" data-lok-intro-replay className="ml-auto min-h-11 px-3 rounded-xl border border-border text-xs font-bold hover:border-primary active:scale-95 transition">
+            Replay intro
+          </button>
         </section>
       </div>
     </div>
