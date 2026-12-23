@@ -244,6 +244,8 @@ function readTheme():Theme{
 export function useTheme() {
   const [theme,setThemeState]=useState<Theme>(readTheme);
   const setTheme=(t:Theme)=>{
+    // Picking one of Lingu's own themes takes off a theme that came along from another Lok app.
+    (window as { LokWear?: { asMade(): void } }).LokWear?.asMade();
     if(!ALL_THEMES.includes(t)||!studioPaletteUnlocked(t,studioTotalWords()))return;
     try{localStorage.setItem('lok-lingu-theme',t);}catch{return;}
     setThemeState(t);
