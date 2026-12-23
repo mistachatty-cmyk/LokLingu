@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { LokLinguMark } from '@/components/lok-lingu-mark';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -75,7 +76,7 @@ function Router() {
   const { glassId, trailId, isActive } = useCursorCosmetics();
   return (
     <Layout>
-      <Suspense fallback={<div role="status" className="min-h-48 flex items-center justify-center text-muted-foreground text-sm">Loading learning arcade…</div>}>
+      <Suspense fallback={<div role="status" className="min-h-48 flex flex-col items-center justify-center gap-3 text-muted-foreground text-sm"><LokLinguMark className="w-14 h-14 text-foreground motion-safe:animate-pulse" /><span>Loading learning arcade…</span></div>}>
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/game" component={Game} />
