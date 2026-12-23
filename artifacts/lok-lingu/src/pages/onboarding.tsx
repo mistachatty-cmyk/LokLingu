@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { LokLinguMarkFx } from '@/components/lok-lingu-mark-fx';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -38,7 +39,7 @@ const STEPS: {
     description: 'Speak it or draw it. That’s the whole game.',
     content: () => (
       <div className="text-center space-y-3 py-2">
-        <p className="text-5xl">🌍</p>
+        <div className="flex justify-center pb-1"><LokLinguMarkFx className="w-24 h-24" /></div>
         <p className="text-sm text-muted-foreground">Three quick things and you’re in.</p>
       </div>
     ),

@@ -1,4 +1,5 @@
 import { getExperience, setExperience, type Experience } from '@/lib/experience';
+import { LokLinguMark } from '@/components/lok-lingu-mark';
 import { ExperiencePicker } from '@/components/experience-picker';
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
@@ -269,7 +270,8 @@ export default function SettingsPage() {
         </section>
 
         {/* ── ABOUT ───────────────────────────────────────────────────── */}
-        <section className="pt-2 border-t border-border">
+        <section className="pt-2 border-t border-border flex items-center gap-3">
+          <LokLinguMark variant="small" className="w-9 h-9 shrink-0 text-foreground" />
           <p className="text-[10px] text-muted-foreground leading-relaxed">
             Lok Lingu · Lock Services Ecosystem<br />
             All preferences stored locally on your device.
