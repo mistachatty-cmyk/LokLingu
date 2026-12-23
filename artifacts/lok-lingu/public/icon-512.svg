@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#0a0a1a" stroke="#00b4c8" stroke-width="4"/>
-  <text x="256" y="320" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="900" font-size="280" fill="#00e5ff">
-    L
-  </text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><title>Lok Lingu</title><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101018"/><stop offset="1" stop-color="#0a0a0f"/></linearGradient></defs><rect width="100" height="100" rx="19" fill="url(#bg)"/><g transform="translate(12 12) scale(0.76)"><path fill="#F4F3EF" fill-rule="evenodd" d="M16.56 75.11 A45 45 0 1 1 33.14 86.72 L15 97 Z M13 45 A37 37 0 1 0 87 45 A37 37 0 1 0 13 45 Z"/><g transform="translate(20.00 15.10) scale(0.6)"><path fill="#F4F3EF" fill-rule="evenodd" d="M50 36 C43 32 28 23 13 8 C7 14 4 23 7 32 C9 38 0 48 3 60 C6 79 24 95 41 95 C44 95 47 95 50 95 C53 95 56 95 59 95 C76 95 94 79 97 60 C100 48 91 38 93 32 C96 23 93 14 87 8 C72 23 57 32 50 36 Z M16 53 A13.5 13.5 0 1 0 43 53 A13.5 13.5 0 1 0 16 53 Z M57 53 A13.5 13.5 0 1 0 84 53 A13.5 13.5 0 1 0 57 53 Z M52 63.92 A4.4 4.4 0 1 0 48 63.92 L46.3 73.5 L53.7 73.5 Z"/><path fill="#00e5ff" d="M24.9 54.8 A6.4 6.4 0 1 0 37.7 54.8 A6.4 6.4 0 1 0 24.9 54.8 Z M62.3 54.8 A6.4 6.4 0 1 0 75.1 54.8 A6.4 6.4 0 1 0 62.3 54.8 Z"/><path fill="#00e5ff" d="M52 63.92 A4.4 4.4 0 1 0 48 63.92 L46.3 73.5 L53.7 73.5 Z"/></g></g></svg>
