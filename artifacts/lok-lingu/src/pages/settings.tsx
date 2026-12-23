@@ -276,10 +276,9 @@ export default function SettingsPage() {
             Lok Lingu · Lok Services Ecosystem<br />
             All preferences stored locally on your device.
           </p>
-          <button type="button" data-lok-intro-replay className="ml-auto min-h-11 px-3 rounded-xl border border-border text-xs font-bold hover:border-primary active:scale-95 transition">
-            Replay intro
-          </button>
         </section>
+        {/* Filled by the Lok App Kit: credit links, vibration settings, the studio intros */}
+        <div data-lok-credits />
       </div>
     </div>
   );
