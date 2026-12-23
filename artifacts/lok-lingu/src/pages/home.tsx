@@ -1106,6 +1106,11 @@ export default function Home() {
         </p>
       </div>
 
+      <p className="pb-4 text-center text-xs text-muted-foreground">
+        <a className="inline-block px-2 py-2 underline underline-offset-4" href="https://lokservices.gsix.online">Powered by Lok Services</a>
+        <a className="inline-block px-2 py-2 underline underline-offset-4" href="https://gsix.online">Designed by GSix Designs</a>
+      </p>
+
       <WaitlistDialog open={showWaitlist} onOpenChange={setShowWaitlist} />
     </div>
   );
