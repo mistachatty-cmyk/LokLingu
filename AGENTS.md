@@ -7,3 +7,7 @@ Eric's current rule (2026-11-29), for every AI: build and test, then ask for con
 
 ## Mandatory GSix Arcade functionality — Lok Updater
 Every GSix.online/Lok ecosystem app, including Classic variants, prototypes and toolkits, must provide **Lok Updater** inside the app and a compatible public update feed. Follow [the Lok Updater standard](docs/LOK_UPDATER_STANDARD.md). This is a release requirement: validate the manifest, distinguish candidates from published releases, preserve offline history and gameplay, and track per-app coverage. The deployment approval policy remains in force.
+
+<!-- LOK-BEACON:START (managed by scripts/add-beacon.mjs in Lok-EcoSystsem) -->
+**Beacon first (Eric, 2026-12-26, every AI):** before starting work, read `docs/BEACON.md` and make sure there is a place to write notes. If either is missing, set it up from [the template](https://github.com/mistachatty-cmyk/Lok-EcoSystsem/blob/main/docs/templates/BEACON.md) first; it is one short file. When you finish, update the card if something moved and leave a short handoff: done, not checked, open. **Bypass:** skip the setup when Eric says "skip setup", when something live is broken, or when your tool can't write files; do the work and leave one line saying it was skipped and why. Never put Eric's exact words, personal details about anyone, codes, passwords or private links in a repo or a card. Deployment approval and the usage guard still rule. Details: [LOKMESH.md](https://github.com/mistachatty-cmyk/Lok-EcoSystsem/blob/main/docs/LOKMESH.md).
+<!-- LOK-BEACON:END -->
