@@ -8,7 +8,8 @@ import { getExperience, setExperience, type Experience } from '@/lib/experience'
 import { ExperiencePicker } from '@/components/experience-picker';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useLocation } from 'wouter';
-import { useGetLanguages } from '@workspace/api-client-react';
+import { getGetLanguagesQueryKey, useGetLanguages } from '@workspace/api-client-react';
+import { WORD_API_ENABLED } from '@/lib/word-api';
 import { useUser } from '../hooks/use-user';
 import { localProfileId } from '@/lib/local-profile';
 import { useTheme, type Theme } from '../hooks/use-theme';
@@ -169,7 +170,7 @@ export default function Home() {
   const {
     data: apiLanguagesData,
     isLoading: isLoadingLanguages,
-  } = useGetLanguages();
+  } = useGetLanguages({ query: { enabled: WORD_API_ENABLED, queryKey: getGetLanguagesQueryKey() } });
   const languagesData = useMemo(() => normalizeLanguagesData(apiLanguagesData), [apiLanguagesData]);
 
   /**

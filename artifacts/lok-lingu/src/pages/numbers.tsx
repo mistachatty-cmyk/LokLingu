@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { ArrowLeft, Infinity as InfinityIcon, Mic, Pencil, Volume2, Plus, Minus } from 'lucide-react';
-import { useGetLanguages } from '@workspace/api-client-react';
+import { getGetLanguagesQueryKey, useGetLanguages } from '@workspace/api-client-react';
+import { WORD_API_ENABLED } from '@/lib/word-api';
 import { catalogTotal, catalogLanguageTotal, normalizeLanguagesData } from '@/lib/catalog-metadata';
 import { cardinalLimit, COUNT_START_KEY, generateNumber, getCountingStart, parseCountingNumber, shiftCountingNumber } from '@/lib/number-words';
 import { CUSTOM_SET_KEY, CUSTOM_ORDER_KEY } from '@/lib/wordset-storage';
@@ -10,7 +11,7 @@ import { detectCapabilities } from '@/lib/speech/capabilities';
 
 export default function Numbers() {
   const [, navigate] = useLocation();
-  const { data: apiLanguages } = useGetLanguages();
+  const { data: apiLanguages } = useGetLanguages({ query: { enabled: WORD_API_ENABLED, queryKey: getGetLanguagesQueryKey() } });
   const languages = useMemo(() => normalizeLanguagesData(apiLanguages), [apiLanguages]);
   const [language, setLanguage] = useState(() => localStorage.getItem('lok-lingu-lang') || 'es');
   const [input, setInput] = useState(() => getCountingStart().toString());

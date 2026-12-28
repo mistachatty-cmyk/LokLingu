@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useLocation } from 'wouter';
 import { useGetWords } from '@workspace/api-client-react';
+import { WORD_API_ENABLED } from '@/lib/word-api';
 import { recognizeDrawingLocal, primeRecognizer } from '@/lib/draw-recognition-local';
 import { useUser } from '../hooks/use-user';
 import { useToast } from '../hooks/use-toast';
@@ -105,7 +106,7 @@ export default function Draw() {
   }, [setLocation]);
 
   const { data: apiWords } = useGetWords(language, category, {
-    query: { enabled: !customSet, queryKey: ['words', language, category] },
+    query: { enabled: WORD_API_ENABLED && !customSet, queryKey: ['words', language, category] },
   });
 
   /**

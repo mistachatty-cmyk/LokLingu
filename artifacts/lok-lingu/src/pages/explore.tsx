@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useLocation } from 'wouter';
-import { useGetLanguages } from '@workspace/api-client-react';
+import { getGetLanguagesQueryKey, useGetLanguages } from '@workspace/api-client-react';
+import { WORD_API_ENABLED } from '@/lib/word-api';
 import { useCelebration } from '@/hooks/use-celebration';
 import { ChoroplethMap } from '@/components/choropleth-map';
 import { LanguageRadar } from '@/components/language-radar';
@@ -173,7 +174,7 @@ function HoverReadout({ hover }: { hover: { lang: string | null; country: string
 
 export default function Explore() {
   const [, setLocation] = useLocation();
-  const { data: apiLanguagesData } = useGetLanguages();
+  const { data: apiLanguagesData } = useGetLanguages({ query: { enabled: WORD_API_ENABLED, queryKey: getGetLanguagesQueryKey() } });
   const celebration = useCelebration();
   const languagesData = useMemo(() => normalizeLanguagesData(apiLanguagesData), [apiLanguagesData]);
 
