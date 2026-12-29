@@ -520,7 +520,7 @@ export default function Home() {
       </AnimatePresence>
 
       {/* ── Top Bar ─────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between px-5 pt-safe pt-4 pb-2">
+      <div className="flex items-center justify-between px-5 pt-4 pb-2">
         {/* Avatar + Username */}
         <button
           onClick={() => setShowProfile(true)}
@@ -1101,7 +1101,7 @@ export default function Home() {
       </div>
 
       {/* ── Footer hint ──────────────────────────────────────────────── */}
-      <div className="pb-safe pb-4 flex justify-center">
+      <div className="pb-[calc(1rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))] flex justify-center">
         <p className="text-[10px] text-muted-foreground/50 font-mono uppercase tracking-widest">
           Tap your avatar to access profile & settings
         </p>

@@ -271,19 +271,19 @@ export function OnboardingPage({ onDone }: { onDone?: () => void } = {}) {
     // visible behind the tour and you can see what's being described.
     // The card itself keeps a high-opacity ground so the text stays fully
     // readable against whatever is underneath.
-    <div className="fixed inset-0 z-50 bg-background/70 backdrop-blur-md flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[120] bg-background/70 backdrop-blur-md flex overflow-y-auto overscroll-contain px-4 pt-[calc(1rem+var(--lok-top,env(safe-area-inset-top,0px)))] pb-[calc(1rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))]">
       <AnimatePresence mode="wait">
         <motion.div
           key={step}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
-          className="w-full max-w-md"
+          className="w-full max-w-md m-auto"
         >
           {/* Card. Enter advances, so typing a name and hitting return
               moves on rather than stranding you on the field. */}
           <div
-            className="relative rounded-xl bg-card/95 border border-border shadow-2xl p-6 sm:p-8"
+            className="relative rounded-xl bg-card/95 border border-border shadow-2xl p-6 sm:p-8 [@media(max-height:500px)]:p-5"
             onKeyDown={(e) => {
               if (e.key === 'Enter' && canNext) {
                 e.preventDefault();

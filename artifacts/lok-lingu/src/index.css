@@ -4214,6 +4214,8 @@
  */
 .draw-screen {
   height: 100vh;
+  padding-top: var(--lok-top,env(safe-area-inset-top,0px));
+  padding-bottom: var(--lok-bottom,env(safe-area-inset-bottom,0px));
 }
 
 /*
@@ -4374,4 +4376,4 @@
 @media (prefers-reduced-motion: reduce) { .lok-fx .lok-mark-glow, .lok-fx .lok-mark-eyes, .lok-fx .lok-mark-key { animation: none !important } .lok-fx .lok-mark-glow { opacity: .4 } }
 
 /* Lok full screen button: sits under the GSix account button, which owns the top right corner. */
-.lok-screen-btn { top: calc(52px + env(safe-area-inset-top)) !important; }
+.lok-screen-btn { top: calc(52px + var(--lok-top,env(safe-area-inset-top,0px))) !important; }

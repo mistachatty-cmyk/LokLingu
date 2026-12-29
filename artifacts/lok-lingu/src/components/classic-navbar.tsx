@@ -26,7 +26,7 @@ export function ClassicNavbar() {
   const isActive = (href: string) => location === href || (href !== '/' && location.startsWith(href));
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border pb-safe pb-1">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border pb-[calc(0.25rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))]">
       <div className="max-w-screen-md mx-auto flex items-center justify-around px-2">
         {NAV_ITEMS.map((item) => {
           const active = isActive(item.href);

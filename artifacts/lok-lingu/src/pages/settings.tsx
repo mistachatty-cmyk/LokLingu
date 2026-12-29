@@ -102,7 +102,7 @@ export default function SettingsPage() {
   return (
     <div className="min-h-[100dvh] flex flex-col pb-28">
       {/* Header */}
-      <div className="flex items-center gap-3 px-5 pt-safe pt-5 pb-4 border-b border-border sticky top-0 bg-background z-10">
+      <div className="flex items-center gap-3 px-5 pt-5 pb-4 border-b border-border sticky top-0 bg-background z-10">
         <button
           onClick={() => setLocation('/')}
           aria-label="Back"

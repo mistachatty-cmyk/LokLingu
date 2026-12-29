@@ -978,7 +978,7 @@ export default function Game() {
   }
 
   return (
-    <div className="relative flex flex-col h-[100dvh] bg-background text-foreground overflow-hidden">
+    <div className="relative flex flex-col h-[100dvh] bg-background text-foreground overflow-hidden pt-[var(--lok-top,env(safe-area-inset-top,0px))] pb-[var(--lok-bottom,env(safe-area-inset-bottom,0px))]">
       {/* The Vault skin draws across the whole screen and outlives any one
           coin pop, so it sits at the page root behind everything (z-0)
           rather than inside the streak counter. Renders nothing unless

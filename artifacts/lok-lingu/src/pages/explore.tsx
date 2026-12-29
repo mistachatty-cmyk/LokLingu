@@ -619,7 +619,7 @@ export default function Explore() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 40 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed bottom-24 left-4 right-4 z-30 max-w-md mx-auto"
+            className="fixed bottom-[calc(6rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))] left-4 right-4 z-30 max-w-md mx-auto"
           >
             <div className="bg-card/95 backdrop-blur-xl border-2 border-primary/30 rounded-2xl p-5 shadow-2xl space-y-3 max-h-[70vh] overflow-y-auto">
               {/* Header */}

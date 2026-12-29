@@ -29,7 +29,7 @@ export function MorphicNavbar() {
   const isActive = (href: string) => location === href || (href !== '/' && location.startsWith(href));
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 flex justify-center pb-safe pb-2">
+    <div className="fixed bottom-0 left-0 right-0 z-50 flex justify-center pb-[calc(0.5rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))]">
       <motion.div
         layout
         transition={{ type: 'spring', damping: 28, stiffness: 300 }}

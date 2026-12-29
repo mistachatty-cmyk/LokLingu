@@ -21,12 +21,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
      * positions relative to its scroll container, and there wasn't one.
      * `h-screen` is the plain fallback for browsers without `dvh` support.
      */
-    <div className="h-screen h-[100dvh] flex flex-col bg-background text-foreground font-sans">
+    <div className="h-screen h-[100dvh] pt-[var(--lok-top,env(safe-area-inset-top,0px))] flex flex-col bg-background text-foreground font-sans">
       {/* `min-h-0`: without it a flex child's default `min-height: auto`
           lets it grow to fit its content and overflow the parent instead of
           scrolling internally. */}
       {/* Room for the bottom bar, so the last button is never stuck under it. Game and draw have no bar. */}
-      <main className={`flex-1 min-h-0 w-full max-w-screen-md mx-auto overflow-y-auto ${location === '/game' || location === '/draw' ? '' : 'pb-[4.5rem]'}`}>{children}</main>
+      <main className={`flex-1 min-h-0 w-full max-w-screen-md mx-auto overflow-y-auto ${location === '/game' || location === '/draw' ? '' : 'pb-[calc(4.5rem+var(--lok-bottom,env(safe-area-inset-bottom,0px)))]'}`}>{children}</main>
       {navStyle === 'classic' ? <ClassicNavbar /> : <MorphicNavbar />}
     </div>
   );

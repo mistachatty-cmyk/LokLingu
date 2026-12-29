@@ -142,7 +142,7 @@ export default function Celebrations() {
       )}
 
       {/* Coin animation overlay — same component as in-game */}
-      <div className="fixed top-16 right-6 z-50 pointer-events-none">
+      <div className="fixed top-[calc(4rem+var(--lok-top,env(safe-area-inset-top,0px)))] right-6 z-50 pointer-events-none">
         <TokenEarnedLabel animKey={tokenPreview.key} label={tokenPreview.label} />
       </div>
 
