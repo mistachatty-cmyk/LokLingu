@@ -896,25 +896,31 @@ export default function Home() {
                               return (
                                 <button
                                   key={s.id}
-                                  disabled={!owned}
                                   onClick={() => {
+                                    if (!owned) {
+                                      setShowProfile(false);
+                                      setLocation('/themes');
+                                      return;
+                                    }
                                     setSeasonId(s.id);
                                     pinSeason(s.id);
                                     announceSeasonChange();
                                   }}
-                                  title={owned ? s.blurb : `${s.name} — locked`}
+                                  title={owned ? s.blurb : `${s.name}: unlock for ${s.cost} tokens`}
+                                  aria-label={owned ? undefined : `${s.name}, locked. Unlock for ${s.cost} tokens on the Themes page`}
                                   className={`px-1.5 py-2 rounded-lg border text-[10px] font-bold transition-all ${
                                     seasonId === s.id
                                       ? 'border-primary bg-primary/15 text-primary'
                                       : owned
                                         ? 'border-border text-muted-foreground hover:text-foreground'
-                                        : 'border-border opacity-40'
+                                        : 'border-border border-dashed text-muted-foreground hover:text-foreground'
                                   }`}
                                 >
                                   <span className="block text-base leading-none mb-1">
                                     {owned ? s.glyphs[0] : '🔒'}
                                   </span>
                                   {s.name.split(' ')[0]}
+                                  {!owned && <span className="block font-normal mt-0.5">{s.cost} tokens</span>}
                                 </button>
                               );
                             })}
